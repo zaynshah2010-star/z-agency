@@ -1,0 +1,249 @@
+# Zagency
+
+An AI receptionist for independent UK barbershops, with two separate areas:
+
+- **Barbershop dashboard** (`/dashboard`): each customer's private workspace. A shop owner sees only their own shop.
+- **Super Admin** (`/admin`): our private control panel. Only accounts listed as platform admins can open it.
+
+ Customers chat on the shop's website (or a hosted chat page), the AI answers from the shop's own price list, hours, FAQs and policies, shares the booking link, and hands complaints, refunds and anything it can't handle to the owner's dashboard.
+
+The product name is set by `NEXT_PUBLIC_BRAND_NAME`. Nothing in the code hardcodes it.
+
+**Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Supabase (Postgres, Auth, RLS) · Groq · Lucide · Vercel
+
+---
+
+## 1. Run it locally
+
+You need Node.js 20.9 or newer.
+
+```bash
+npm install
+cp .env.example .env.local     # then fill in the values (steps 2 and 3)
+npm run dev                    # http://localhost:3000
+```
+
+Then:
+
+1. Open `/sign-up`, create an account and confirm your email.
+2. You'll land on **Set up your shop**: enter the name, chat link, phone and booking link.
+3. Add services and prices, opening times and FAQs in the dashboard.
+4. Open your chat page (`/b/your-chat-link`) and ask a question. The conversation appears under **Conversations**.
+
+## 2. Set up Supabase
+
+1. Create a project at [supabase.com](https://supabase.com) (choose the London region for UK customers).
+2. **Create the tables.** Open **SQL Editor → New query**, paste the whole of `supabase/migrations/20261202000000_init.sql` and run it. Then do the same, in order, with every other file in `supabase/migrations/` (platform admin, hardening, demo requests, billing). The file names start with dates, so alphabetical order is the right order.
+   With the Supabase CLI instead: `supabase link --project-ref <ref>` then `supabase db push`.
+3. **Copy the keys** from **Project Settings → API Keys** into `.env.local`:
+   - `NEXT_PUBLIC_SUPABASE_URL` = Project URL (Project Settings → Data API)
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = the `anon` key, called the **publishable** key in newer projects
+   - `SUPABASE_SERVICE_ROLE_KEY` = the `service_role` key, called the **secret** key in newer projects (server only, never share it)
+4. **Auth URLs.** In **Authentication → URL Configuration**:
+   - Site URL: `http://localhost:3000` (later, your Vercel URL)
+   - Redirect URLs: add `http://localhost:3000/auth/callback` and `https://YOUR-DOMAIN/auth/callback`
+5. Keep **Authentication → Sign In / Providers → Email → Confirm email** switched on. Whop payments are matched to shops by confirmed email; with confirmation off, anyone could sign up with a buyer's address and receive their package.
+
+### Make yourself Super Admin
+
+Sign up in the app first, then run this once in the Supabase SQL editor with your own email:
+
+```sql
+insert into public.platform_admins (user_id)
+select id from auth.users where email = 'you@example.com';
+```
+
+Sign out and back in, then open `/admin`. There is deliberately no button for this: nobody can make themselves an admin from the app. Remove an admin with `delete from public.platform_admins where user_id = '…';`.
+
+## 3. Set up Groq
+
+1. Create an API key at [console.groq.com/keys](https://console.groq.com/keys).
+2. Put it in `.env.local` as `GROQ_API_KEY`.
+3. `GROQ_MODEL` chooses the model (default `llama-3.3-70b-versatile`). Use any model listed as **Production** at [console.groq.com/docs/models](https://console.groq.com/docs/models). You only change it in the env file.
+
+Without a Groq key the app still runs: the chat replies with the shop's booking link and phone number and logs a handover, instead of pretending to answer.
+
+## 4. Deploy to Vercel
+
+1. Push the project to GitHub (`.env.local` is git-ignored; keep it that way).
+2. In Vercel: **Add New → Project**, import the repository. The framework is detected automatically.
+3. Add every variable from `.env.example` under **Settings → Environment Variables**. Set `NEXT_PUBLIC_APP_URL` to your production URL, e.g. `https://zagency.vercel.app`, and give `RATE_LIMIT_SALT` a long random value.
+4. Deploy.
+5. Back in Supabase, set **Site URL** to the production URL and add `https://YOUR-DOMAIN/auth/callback` to Redirect URLs.
+
+## 5. Put the chat on a shop's website
+
+In **AI settings → Put it on your website** the owner copies one line:
+
+```html
+<script src="https://YOUR-DOMAIN/widget.js" data-shop="their-chat-link" async></script>
+```
+
+It loads the chat in an iframe in the bottom-right corner. Shops without a website can share their chat page link (`/b/their-chat-link`) in their Instagram bio or Google profile.
+
+## 6. Tests
+
+```bash
+npm test        # 72 tests, no keys or database needed
+npm run test:db # 87 database security checks on a local Postgres (never your real project)
+npm run eval    # sends the 20 scenarios to the real Groq model (needs GROQ_API_KEY)
+```
+
+`npm run test:db` runs every migration on a throwaway local database and then tries to break in: a barbershop account reading another shop, making itself admin, giving itself a package, faking a Whop payment, calling the admin functions, editing the audit log, and so on. It needs `psql` and a local Postgres; set `PGHOST`, `PGPORT` and `PGUSER` if yours isn't the default.
+
+`tests/scenarios.test.ts` covers the 20 customer scenarios from the brief. The model is scripted, sometimes deliberately misbehaving, to prove that:
+
+- the prompt carries exactly this shop's facts (and nothing from another shop)
+- invented prices, estimates, prices attached to the wrong service, promised slots and "I've booked you in" are replaced before reaching the customer
+- complaints, refunds and requests for a person always create a handover, even if the model misses them (on Starter, they always get the shop's own phone or email instead, and nothing claims a message was passed on)
+- the reply never says the team was notified unless the alert webhook actually succeeded
+- Groq or Supabase failures produce a friendly fallback, never a blank chat
+
+`npm run eval` is the check on the real model's behaviour. Read its output before going live.
+
+---
+
+## How it's built
+
+```
+src/
+  app/
+    page.tsx                     marketing page
+    (auth)/                      sign-in, sign-up, server actions
+    auth/callback/               email confirmation
+    b/[slug]/                    public chat page for each shop
+    embed/[slug]/                chat inside the website iframe
+    api/chat/                    website channel: message in, reply out
+    api/handover/                customer leaves name + contact
+    dashboard/                   Barbershop dashboard (owners, own shop only)
+    admin/                       Super Admin (platform admins only)
+  components/
+    chat/                        customer chat widget
+    dashboard/                   dashboard forms and navigation
+    ui/                          buttons, fields, panels, badges
+  lib/
+    ai/                          receptionist brain (shared by all channels)
+      receptionist.ts            handleCustomerMessage()
+      prompt.ts                  system prompt + knowledge block
+      guards.ts                  blocks invented prices / slots / notifications
+      escalation.ts              deterministic handover rules
+      llm.ts                     Groq client (REST, no SDK)
+      store.ts                   persistence interface
+    channels/                    adapter interface + WhatsApp/phone plan
+    knowledge/                   business knowledge types, loading, formatting
+    db/                          Supabase store implementation, row types
+    handover/                    Slack/Discord/Zapier/Make alerts
+    supabase/                    server, admin and proxy clients
+    validation/                  request and form validation
+    rate-limit.ts
+  proxy.ts                       session refresh + dashboard guard
+supabase/migrations/             schema, RLS policies, admin role, audit log
+supabase/tests/                  database security tests
+public/widget.js                 embed script
+tests/                           scenario and unit tests
+```
+
+**One brain, many channels.** `handleCustomerMessage()` takes `{ channel, conversationId, text }` and returns a reply plus any handover. The website route is a thin adapter around it. WhatsApp (Meta Cloud API) and phone (Twilio) adapters plug into the same function, knowledge base and tables. The plan is in `src/lib/channels/README.md`.
+
+**How a message flows:** validate → rate limit → load this shop's knowledge → reuse the conversation only if it belongs to this shop → save the customer message → escalation rules → Groq (JSON reply) → record handover and send an alert if configured → output guards → save the reply.
+
+## Pricing
+
+Everything on the pricing section lives in **`src/lib/pricing.ts`**: prices, setup fees, features, the recommended package, button text and links, the comparison table and the FAQ. Change a number there and the cards, table and FAQ answers all update together.
+
+The packages are on Whop (Zy-flow business, hidden from the Zy-flow store page):
+
+| Package | Price | Setup | Whop | Website button |
+|---|---|---|---|---|
+| Starter | £99/month | £99 | Can be bought | Get started → Whop checkout |
+| Growth | £149/month | £149 | Waitlist | Join the waitlist → Whop waitlist |
+| Complete | £199/month | £199 | Waitlist | Book a demo → `/demo` form |
+
+WhatsApp and phone features are marked **Coming soon**, and Growth and Complete can't be bought until they're built. When WhatsApp launches: set its features to `"available"` and Growth's `availability` to `"available"` in `pricing.ts`, and turn off "Add a waitlist" on the Whop plan. Do the same for phone and Complete.
+
+**Book a demo** saves requests to the `demo_requests` table. You'll find them in **Super Admin → Demo requests**.
+
+### What each package unlocks
+
+The limits sit next to the prices in `src/lib/pricing.ts` (`PLAN_LIMITS`) and are enforced on the server: the chat API, the public chat pages, the dashboard and the database. A test checks they agree with the comparison table.
+
+| | No package | Starter | Growth | Complete |
+|---|---|---|---|---|
+| Customers can use the chat page and website chat | Owner preview only | Yes | Yes | Yes |
+| Human handover (handover records, contact form, Slack/Discord alerts) | No | No: the assistant gives customers the shop's phone or email | Yes | Yes |
+| Handover inbox (New / In progress / Resolved) | No | No | Yes | Yes |
+| Reporting (handled by AI, waiting for you) | No | No | Yes | Yes |
+| Conversation history in the dashboard | 30 days | 30 days | Everything | Everything |
+| Fair-use allowance, conversations a month | – | 500 | 1,500 | 3,000 |
+| WhatsApp, phone | Coming soon | – | Coming soon | Coming soon |
+
+The fair-use allowance never cuts customers off. Shops that go over are flagged in Super Admin so you can apply additional usage charges. Change any number in `PLAN_LIMITS`.
+
+### Whop payments
+
+Paying on Whop switches the shop's package on automatically:
+
+1. Whop sends a signed webhook to `/api/webhooks/whop` when a membership starts, renews, fails a payment, is cancelled or ends.
+2. The server checks the signature with `WHOP_WEBHOOK_SECRET`, ignores anything that isn't a Zagency product (so ZAXCEL sales are untouched), and records the membership with `record_whop_membership()`. Repeated and out-of-order deliveries are handled.
+3. The membership is matched to the shop whose owner has the same **confirmed** email. If someone pays before creating their shop, it's matched when they create it.
+4. Payments that can't be matched (a different email) wait in **Super Admin → Payments**, where you link them to a shop. Linking is logged.
+
+Active, trialing and past-due memberships give access (past due while Whop retries the card). Cancelled and expired ones don't. A Super Admin can also set a package by hand on any shop, for a free trial or a test shop; that overrides Whop and is logged.
+
+**Set it up after deploying:**
+
+1. Whop → your Zy-flow business → **Developer** → **Webhooks** → **Create webhook**. URL: `https://YOUR-DOMAIN/api/webhooks/whop`. Events: `membership.activated` and `membership.updated` (and `membership.deactivated` if it's listed).
+2. Copy the webhook's secret (starts with `ws_`) into Vercel as `WHOP_WEBHOOK_SECRET`, then redeploy. **Super Admin → Payments** shows whether it's set and the exact URL to paste.
+3. On each Zagency product, set **Checkout redirect** to `https://YOUR-DOMAIN/sign-up`, so buyers land on sign-up after paying.
+4. Keep **Confirm email** switched on in Supabase (Authentication → Sign In / Providers → Email). Payments only match confirmed emails, so nobody can claim someone else's payment by signing up with their address.
+
+If Whop ever sends memberships without an email, add `WHOP_API_KEY` (with `member:basic:read` and `member:email:read`) and the server looks the email up.
+
+## Super Admin
+
+What admins can do:
+
+- See every barbershop: owner email, status (live, no package, assistant off, paused), package and where it came from, this month's usage against the allowance, setup gaps, chats in the last 30 days, the share handled by AI, open handovers and last activity.
+- Set a shop's package by hand (a reason is required), and match Whop payments to shops under **Payments**.
+- Pause a shop (a reason is required) and reactivate it. A paused shop's chat page and website chat go offline at once, and the owner sees a notice in their dashboard.
+- Open a shop's customer conversations for support, and only with a written reason. Access lasts 30 minutes and covers that one shop.
+- Read the audit log.
+
+How it's protected:
+
+- **Separate role.** Admins are listed in `platform_admins`, which only the database owner can write to.
+- **Checked twice.** Every admin page and action calls `requireAdmin()` on the server, and a barbershop account gets a plain 404, so the panel's existence isn't revealed. Every admin query then goes through an `admin_*` database function that checks the role again inside Postgres. Changing a URL or calling the API directly gets nothing.
+- **Audit log.** Pausing, reactivating, changing a package, linking a payment, opening conversation access and reading a conversation are written to `admin_audit_log` in the same transaction as the action. The log is append-only: updates, deletes and truncates are refused, even by the database owner.
+- **Conversations locked by default.** Admins see counts, never content, until they open support access. Shop owners see every time that happened, and the reason, under **AI settings → Support access**.
+
+Recommended before launch: turn on two-factor authentication for admin accounts in Supabase (Authentication → Multi-Factor).
+
+## Security
+
+- Groq and service-role keys are read only on the server. `lib/supabase/admin.ts` imports `server-only`, so the build fails if it's ever pulled into browser code.
+- Row Level Security on every table: an owner can only read or change rows for their own business. Anonymous users have no table access at all. The customer chat runs on the server and scopes every query to one business.
+- Messages belong to a conversation of the same business, enforced by a composite foreign key.
+- Rate limits per visitor and shop, in memory and in Postgres, so they hold across Vercel instances. Visitor IPs are hashed with `RATE_LIMIT_SALT`, never stored.
+- Request size, message length (1,000 characters), history (12 messages) and per-conversation (200 messages) limits.
+- Alert webhooks are allow-listed to Slack, Discord, Zapier and Make, so the server can't be pointed at internal addresses.
+- The Whop webhook rejects anything without a valid signature, anything older than five minutes, and bodies over 256 KB. Only the service role can record a membership; owners can't write packages or payments, and can only see their own shop's package.
+- Error messages shown to customers never include internal details. Server logs never include customer message text.
+- Only `/embed/*` can be framed by other sites.
+
+## Status
+
+**Works once keys are added:** sign up, sign in, sign out, protected dashboard, shop setup, editing business info, opening times, policies, human contact and team, services and prices, FAQs, AI settings (on/off, welcome message, tone, instructions), conversations, handovers with New / In progress / Resolved, overview figures from real data, public chat page, website embed, handover alerts via webhook, rate limiting, fallbacks, package limits, the Package page, and Whop payments switching packages on and off.
+
+**Needs credentials:** Supabase (everything that stores data) and Groq (AI replies). Without them the app says so plainly rather than faking it.
+
+**Super Admin:** works once the second migration is run and you've added yourself as an admin. Until real customers sign up, its pages show empty states.
+
+**Not built yet:**
+- WhatsApp and phone channels (architecture and plan are in place).
+- Direct booking integrations (Fresha, Booksy). Version 1 shares the owner's booking link and never claims a booking.
+- Staff replying to customers from the dashboard (the `staff` sender type exists in the schema).
+- Email/SMS alerts to owners. Use the webhook to route alerts to Slack, Discord, or anything Zapier/Make supports.
+- One business per account in version 1 (the database enforces it with a unique index).
+- Leaked password protection. Supabase only offers it on the Pro plan.
+- Sending usage charges automatically. Shops over their allowance are flagged; charging them is up to you.
+- Forcing two-factor sign-in for admins in the app itself.

@@ -1,0 +1,23 @@
+import type { NextConfig } from "next";
+
+const securityHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+];
+
+const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  // Hide the Next.js "N" developer button that appears while running `npm run dev`.
+  devIndicators: false,
+  async headers() {
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Everything except the embeddable chat must not be framed by other sites.
+      { source: "/", headers: [{ key: "X-Frame-Options", value: "DENY" }] },
+      { source: "/:path((?!embed/).*)", headers: [{ key: "X-Frame-Options", value: "DENY" }] },
+    ];
+  },
+};
+
+export default nextConfig;
