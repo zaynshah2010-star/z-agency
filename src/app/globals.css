@@ -1,0 +1,116 @@
+@import "tailwindcss";
+
+/*
+  Palette: a barbershop after hours. Black shop floor, charcoal leather, chrome greys,
+  and one restrained brass accent taken from chair fittings and razor handles.
+*/
+@theme {
+  --color-ink: #0d0d0e;
+  --color-charcoal: #161618;
+  --color-graphite: #1f1f22;
+  --color-smoke: #28282c;
+  --color-line: #2a2a2f;
+  --color-line-strong: #3b3b41;
+  --color-mute: #8d8d95;
+  --color-soft: #bfbfc5;
+  --color-chalk: #f2f0eb;
+  --color-brass: #c9a35e;
+  --color-brass-hi: #dcbc80;
+  --color-steel: #8eaecd;
+  --color-sage: #94b99b;
+  --color-ember: #e3806f;
+
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    font-optical-sizing: auto;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--color-brass) 38%, transparent);
+    color: var(--color-chalk);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brass);
+    outline-offset: 2px;
+  }
+  input[type="time"]::-webkit-calendar-picker-indicator {
+    filter: invert(0.7);
+  }
+}
+
+/* Wide, shop-window lettering for headings. One family, a different width. */
+@utility type-display {
+  font-stretch: 118%;
+  font-weight: 640;
+  letter-spacing: -0.015em;
+  line-height: 1.04;
+}
+
+@utility tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes blink-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@utility animate-rise {
+  animation: rise 220ms var(--ease-soft) both;
+}
+@utility animate-dot {
+  animation: blink-dot 1.2s ease-in-out infinite;
+}
+@utility animate-fade {
+  animation: fade-in 180ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* The embeddable chat runs inside an iframe on the shop's own site: let that site show through. */
+html:has(.embed-root),
+html:has(.embed-root) body {
+  background: transparent !important;
+  color-scheme: normal;
+}

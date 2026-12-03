@@ -1,0 +1,71 @@
+import { AiSettingsForm } from "@/components/dashboard/ai-settings-form";
+import { CopyField } from "@/components/ui/copy-button";
+import { PageHeader, Panel } from "@/components/ui/panel";
+import { getOwnerEntitlement, requireBusiness } from "@/lib/auth/context";
+import type { AiSettingsRow } from "@/lib/db/types";
+import { getAppUrl } from "@/lib/env";
+import { formatDateTime } from "@/lib/time";
+
+export const metadata = { title: "AI settings" };
+
+export default async function SettingsPage() {
+  const { supabase, business } = await requireBusiness();
+  const { limits } = await getOwnerEntitlement();
+  const { data, error } = await supabase.from("ai_settings").select("*").eq("business_id", business.id).maybeSingle();
+  if (error) throw new Error(error.message);
+  // When did platform support open this shop's conversations, and why? (Always visible to the owner.)
+  const { data: access } = await supabase.rpc("my_support_access_log");
+  const accessLog = (access ?? []) as Array<{ opened_at: string; expires_at: string; reason: string }>;
+
+  const settings: AiSettingsRow = (data as AiSettingsRow | null) ?? {
+    business_id: business.id,
+    assistant_enabled: true,
+    welcome_message: "Hi! I'm the virtual receptionist. Ask me about prices, opening times, where we are or how to book.",
+    tone: "friendly",
+    custom_instructions: null,
+    handover_webhook_url: null,
+  };
+
+  const appUrl = getAppUrl();
+  const snippet = `<script src="${appUrl}/widget.js" data-shop="${business.slug}" async></script>`;
+
+  return (
+    <>
+      <PageHeader title="AI settings" description="Switch the assistant on or off, and shape how it speaks." />
+      <div className="space-y-8">
+        <AiSettingsForm settings={settings} alertsIncluded={limits.humanHandover} />
+
+        <Panel title="Put it on your website" description="Paste this just before </body> on any page. The chat button appears in the bottom-right corner.">
+          <div className="space-y-5">
+            <CopyField value={snippet} multiline label="Copy code" />
+            <div>
+              <p className="mb-2 text-[13px] font-medium text-soft">No website? Share your chat page instead</p>
+              <CopyField value={`${appUrl}/b/${business.slug}`} label="Copy link" />
+            </div>
+          </div>
+        </Panel>
+
+        <Panel
+          title="Support access"
+          description="Our support team can't read your conversations unless they open access with a reason. Every time they do, it's listed here."
+          bodyClassName={accessLog.length ? "p-0 sm:p-0" : undefined}
+        >
+          {accessLog.length === 0 ? (
+            <p className="text-sm text-mute">Support has never opened your conversations.</p>
+          ) : (
+            <ul className="divide-y divide-line">
+              {accessLog.map((a) => (
+                <li key={a.opened_at} className="px-5 py-3.5 text-sm sm:px-6">
+                  <p className="text-chalk">“{a.reason}”</p>
+                  <p className="mt-0.5 text-xs text-mute">
+                    Opened {formatDateTime(a.opened_at)}, for 30 minutes
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      </div>
+    </>
+  );
+}
