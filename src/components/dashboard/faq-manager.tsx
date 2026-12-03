@@ -1,0 +1,87 @@
+"use client";
+
+import { CircleHelp, Pencil } from "lucide-react";
+import { useState } from "react";
+import { deleteFaq, saveFaq } from "@/app/dashboard/actions";
+import { FormStatus, SubmitButton, useActionForm } from "@/components/ui/action-form";
+import { Button } from "@/components/ui/button";
+import { ConfirmDelete } from "@/components/ui/confirm-delete";
+import { Field, Input, Textarea } from "@/components/ui/form";
+import { EmptyState, Panel } from "@/components/ui/panel";
+import type { FaqRow } from "@/lib/db/types";
+
+function FaqForm({ faq, onDone }: { faq?: FaqRow; onDone?: () => void }) {
+  const { state, pending, onSubmit, formRef } = useActionForm(saveFaq, { resetOnSuccess: !faq, onSuccess: onDone });
+  const key = faq?.id ?? "new";
+  return (
+    <form ref={formRef} onSubmit={onSubmit} className="space-y-4" noValidate>
+      {faq ? <input type="hidden" name="id" value={faq.id} /> : null}
+      <Field label="Question" htmlFor={`q-${key}`}>
+        <Input id={`q-${key}`} name="question" defaultValue={faq?.question} required maxLength={300} placeholder="Do you take walk-ins?" />
+      </Field>
+      <Field label="Answer" htmlFor={`a-${key}`}>
+        <Textarea id={`a-${key}`} name="answer" defaultValue={faq?.answer} required maxLength={1500} rows={3} placeholder="Yes, when a chair is free. Saturdays get busy, so booking is best." />
+      </Field>
+      <div className="flex items-center justify-end gap-3">
+        <FormStatus state={state} successLabel={faq ? "Saved" : "Added"} />
+        {onDone && faq ? (
+          <Button variant="ghost" onClick={onDone}>
+            Cancel
+          </Button>
+        ) : null}
+        <SubmitButton pending={pending} variant={faq ? "primary" : "secondary"}>
+          {faq ? "Save" : "Add FAQ"}
+        </SubmitButton>
+      </div>
+    </form>
+  );
+}
+
+function FaqItem({ faq }: { faq: FaqRow }) {
+  const [editing, setEditing] = useState(false);
+  if (editing) {
+    return (
+      <li className="bg-graphite/40 px-5 py-5 sm:px-6">
+        <FaqForm faq={faq} onDone={() => setEditing(false)} />
+      </li>
+    );
+  }
+  return (
+    <li className="flex items-start gap-4 px-5 py-4 sm:px-6">
+      <div className="min-w-0 flex-1">
+        <p className="text-[15px] font-medium text-chalk">{faq.question}</p>
+        <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-soft">{faq.answer}</p>
+      </div>
+      <div className="flex shrink-0 gap-1">
+        <Button variant="ghost" size="sm" onClick={() => setEditing(true)} aria-label={`Edit: ${faq.question}`}>
+          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+          Edit
+        </Button>
+        <ConfirmDelete action={deleteFaq} id={faq.id} />
+      </div>
+    </li>
+  );
+}
+
+export function FaqManager({ faqs }: { faqs: FaqRow[] }) {
+  return (
+    <div className="space-y-8">
+      <Panel title="Add a question">
+        <FaqForm />
+      </Panel>
+      <Panel title="Your FAQs" bodyClassName="p-0 sm:p-0">
+        {faqs.length === 0 ? (
+          <EmptyState icon={<CircleHelp className="h-7 w-7" />} title="No FAQs yet">
+            Add the questions you get asked most: parking, walk-ins, card payments, kids' cuts.
+          </EmptyState>
+        ) : (
+          <ul className="divide-y divide-line">
+            {faqs.map((f) => (
+              <FaqItem key={f.id} faq={f} />
+            ))}
+          </ul>
+        )}
+      </Panel>
+    </div>
+  );
+}

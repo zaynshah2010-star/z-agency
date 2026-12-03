@@ -1,0 +1,64 @@
+const TZ = "Europe/London";
+
+export function formatUkNow(date: Date): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: TZ,
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(date);
+}
+
+export function formatDateTime(iso: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: TZ,
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(new Date(iso));
+}
+
+export function formatRelative(iso: string, now: Date = new Date()): string {
+  const diff = Math.round((now.getTime() - new Date(iso).getTime()) / 1000);
+  if (diff < 45) return "just now";
+  const mins = Math.round(diff / 60);
+  if (mins < 60) return `${mins} min ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours} h ago`;
+  const days = Math.round(hours / 24);
+  if (days < 7) return days === 1 ? "yesterday" : `${days} days ago`;
+  return new Intl.DateTimeFormat("en-GB", { timeZone: TZ, day: "numeric", month: "short" }).format(new Date(iso));
+}
+
+/** Midnight in the UK today, as a UTC Date (handles GMT/BST). */
+export function startOfTodayInLondon(now: Date = new Date()): Date {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: TZ,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  const midnightUtc = Date.UTC(get("year"), get("month") - 1, get("day"));
+  const offsetLabel =
+    new Intl.DateTimeFormat("en-GB", { timeZone: TZ, timeZoneName: "shortOffset" })
+      .formatToParts(new Date(midnightUtc))
+      .find((p) => p.type === "timeZoneName")?.value ?? "GMT";
+  const match = offsetLabel.match(/GMT([+-]\d+)?/);
+  const offsetHours = match?.[1] ? Number(match[1]) : 0;
+  return new Date(midnightUtc - offsetHours * 3_600_000);
+}
+
+/** The 1st of this month at midnight UK time, as a UTC Date (handles GMT/BST). */
+export function startOfMonthInLondon(now: Date = new Date()): Date {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, year: "numeric", month: "2-digit" }).formatToParts(now);
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  // Noon UTC on the 1st is always the 1st in London; startOfTodayInLondon then finds its midnight.
+  return startOfTodayInLondon(new Date(Date.UTC(get("year"), get("month") - 1, 1, 12)));
+}
