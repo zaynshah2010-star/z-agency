@@ -1,15 +1,20 @@
+import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { AdminSidebar } from "@/components/admin/admin-sidebar";
 import { requireAdmin } from "@/lib/auth/admin";
 import { getOwnerContext } from "@/lib/auth/context";
+import { getSupabasePublicEnv } from "@/lib/env";
 
 export const metadata = { title: "Super Admin", robots: { index: false } };
+// Signed-in pages: always rendered per request, never built ahead of time.
+export const dynamic = "force-dynamic";
 
 /**
  * Super Admin. Barbershop accounts get a 404 here. Every page and action below also calls requireAdmin(),
  * and every query runs through a database function that checks the role again.
  */
 export default async function AdminLayout({ children }: { children: ReactNode }) {
+  if (!getSupabasePublicEnv()) redirect("/sign-in?setup=missing");
   const { user } = await requireAdmin();
   const { business } = await getOwnerContext();
 

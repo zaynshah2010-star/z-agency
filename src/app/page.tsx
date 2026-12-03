@@ -11,7 +11,7 @@ const example = [
   { from: "customer", text: "Can you fit me and my 4 mates in on Saturday for a stag do?" },
   {
     from: "assistant",
-    text: "I can't see the diary, so I won't promise a time. I've logged this for the team so someone can sort a group booking with you. What's your name and best number?",
+    text: "I can't see the diary, so I won't promise a time. Group bookings are best sorted with the team directly: give them a ring on 0113 496 0123.",
   },
 ] as const;
 
@@ -24,7 +24,7 @@ const channels = [
 const rules = [
   "Quotes only the prices and hours you've entered",
   "Never says a slot is free or that a booking is made",
-  "Sends complaints, refunds and anything unusual straight to you",
+  "Leaves complaints, refunds and anything unusual to you",
   "Says \"I don't know\" instead of guessing",
 ];
 
@@ -51,7 +51,7 @@ export default function HomePage() {
           <h1 className="type-display max-w-[15ch] text-[44px] text-chalk sm:text-[64px]">The front desk that answers while you cut.</h1>
           <p className="mt-6 max-w-[52ch] text-[17px] leading-relaxed text-soft">
             {BRAND.name} replies to your customers' questions about prices, opening times and where you are, sends them to your
-            booking page, and passes anything tricky back to you.
+            booking page, and leaves anything tricky to you.
           </p>
           <div className="mt-9 flex flex-wrap gap-3">
             <ButtonLink href="/sign-up" size="lg">

@@ -11,6 +11,8 @@ import { getAppUrl, getSupabasePublicEnv } from "@/lib/env";
 import { planName } from "@/lib/pricing";
 
 export const metadata = { title: "Dashboard" };
+// Signed-in pages: always rendered per request, never built ahead of time.
+export const dynamic = "force-dynamic";
 
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
   if (!getSupabasePublicEnv()) redirect("/sign-in?setup=missing");

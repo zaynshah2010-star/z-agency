@@ -296,7 +296,7 @@ export const PRICING_FAQ: FaqItem[] = [
   {
     question: "Can the AI transfer customers to a human?",
     answer:
-      "Yes, on the website chat. When a customer asks for a person, makes a complaint, asks about a refund or has an unusual request, the conversation is flagged in your dashboard and the customer can leave their name and number for you. You can also get these alerts in Slack or Discord. Live call transfer will come with the phone receptionist, which isn't available yet.",
+      "On Growth and Complete, yes. When a customer asks for a person, makes a complaint, asks about a refund or has an unusual request, the conversation is flagged in your dashboard and the customer can leave their name and number for you. You can also get these alerts in Slack or Discord. On Starter, the receptionist gives the customer your phone number or email instead. Live call transfer will come with the phone receptionist, which isn't available yet.",
   },
   {
     question: "Does the AI work outside business hours?",
