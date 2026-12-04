@@ -111,3 +111,34 @@ describe("dashboard validation", () => {
     assert.equal(isAllowedWebhookUrl("http://hooks.slack.com/x"), false);
   });
 });
+
+describe("guards found in live testing", () => {
+  it("treats agreeing to a specific time as promising the slot, even with a booking link", () => {
+    const r = applyGuards("Sure! You can book your skin fade for Saturday at 3 pm using our online booking link: https://booking.example.com/fade-and-co", SHOP, { notified: false });
+    assert.deepEqual(r.violations, ["availability_claim"]);
+    assert.match(r.reply, /can't see the diary/);
+    assert.match(r.reply, /https:\/\/booking\.example\.com\/fade-and-co/);
+    assert.ok(claimsAvailability("Yes, 15:00 works, book here: https://x.example"));
+  });
+
+  it("still allows honest booking help and opening hours with times", () => {
+    for (const ok of [
+      "I can't see the diary, so you can check whether 3pm is free and book here: https://booking.example.com/fade-and-co",
+      "We're open on Saturday from 08:00 to 17:00. You can book online here: https://booking.example.com/fade-and-co",
+      "Yes, we're open until 8pm on Thursday.",
+    ]) {
+      assert.deepEqual(applyGuards(ok, SHOP, { notified: false }).violations, [], ok);
+    }
+  });
+
+  it("lets the receptionist correct a customer's wrong price", () => {
+    assert.deepEqual(findUnverifiedPrices("No, a beard trim is £12, not £10.", SHOP), []);
+    assert.deepEqual(findUnverifiedPrices("A beard trim is actually £12 rather than £10.", SHOP), []);
+  });
+
+  it("still blocks a wrong price when there's no correction", () => {
+    assert.ok(findUnverifiedPrices("A beard trim is £10.", SHOP).length > 0);
+    assert.ok(findUnverifiedPrices("It's not £12, it's £10.", SHOP).length > 0);
+    assert.ok(findUnverifiedPrices("Yes, a beard trim is £10, not £12.", SHOP).length > 0);
+  });
+});

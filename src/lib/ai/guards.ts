@@ -21,6 +21,15 @@ const BOOKED_PATTERNS = [
 const AVAILABLE_VERB = /\b(?:is|are)\s+(?:still\s+)?(?:available|free)\b|\bwe(?:'ve| have)\s+(?:got\s+)?(?:a\s+)?(?:slot|space|gap|opening)s?\b|\b(?:can|could)\s+(?:fit|squeeze|get)\s+you\s+in\b/i;
 const TIME_WORDS = /\b(?:slot|space|gap|appointment|availability|chair|\d{1,2}(?::\d{2})?\s?(?:am|pm)|\d{1,2}:\d{2}|today|tomorrow|tonight|morning|afternoon|evening|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/i;
 const BOOKING_LINK_CONTEXT = /\b(?:link|online|website|booking page|https?:)/i;
+/** A specific clock time: "3pm", "3 pm", "15:00", "3 o'clock". */
+const CLOCK_TIME = /\b(?:[01]?\d|2[0-3])(?::[0-5]\d)?\s?(?:am|pm)\b|\b(?:[01]?\d|2[0-3]):[0-5]\d\b|\bo'?clock\b/i;
+const BOOK_WORDS = /\b(?:book|booking|booked|appointment|slot|fit you in|see you)\b/i;
+const ASSENT = /\b(?:you|we|i)\s+can\b|\b(?:sure|yes|yeah|of course|no problem|absolutely|certainly|definitely)\b/i;
+/** "Sure, you can book Saturday at 3pm": agreeing to a specific time implies it's free, even with a link. */
+function impliesSlot(sentence: string, replyStartsWithAssent: boolean): boolean {
+  if (NEGATION.test(sentence) || /\b(?:check|see if|see whether|whether)\b/i.test(sentence)) return false;
+  return BOOK_WORDS.test(sentence) && CLOCK_TIME.test(sentence) && (replyStartsWithAssent || ASSENT.test(sentence));
+}
 
 const NOTIFIED_PATTERNS = [
   /\b(?:i|we)(?:'ve| have)?\s+(?:notified|alerted|messaged|texted|emailed|informed|contacted|pinged|told)\s+(?:the\s+)?(?:team|staff|owner|manager|barber|someone|them)\b/i,
@@ -89,7 +98,11 @@ export function findUnverifiedPrices(reply: string, k: BusinessKnowledge): strin
     const lower = sentence.toLowerCase();
     const mentioned = k.services.filter((s) => s.price !== null && lower.includes(serviceKey(s.name)));
     const mentionedPrices = new Set(mentioned.map((s) => Number(s.price).toFixed(2)));
+    // "A beard trim is £12, not £10": repeating the customer's wrong figure to correct it is fine,
+    // as long as the sentence also gives the right price for the service.
+    const corrects = mentioned.length > 0 && amounts.some((a) => mentionedPrices.has(a));
     for (const a of amounts) {
+      if (corrects && !known.has(a) && correctedAway(sentence, a)) continue;
       if (!known.has(a)) bad.push(a);
       else if (mentioned.length > 0 && !mentionedPrices.has(a) && !freeTextAmounts.has(a)) bad.push(a);
     }
@@ -97,13 +110,23 @@ export function findUnverifiedPrices(reply: string, k: BusinessKnowledge): strin
   return bad;
 }
 
+function correctedAway(sentence: string, amount: string): boolean {
+  const n = Number(amount);
+  const forms = [amount, String(n), Number.isInteger(n) ? `${n}.00` : null].filter(Boolean).map((f) => String(f).replace(".", "\\."));
+  const re = new RegExp(`(?:\\bnot|n't|rather than|instead of)\\s+(?:£\\s?)?(?:${forms.join("|")})\\b`, "i");
+  return re.test(sentence);
+}
+
 export function claimsBooking(reply: string): boolean {
   return splitSentences(normalise(reply)).some((s) => !NEGATION.test(s) && BOOKED_PATTERNS.some((p) => p.test(s)));
 }
 
 export function claimsAvailability(reply: string): boolean {
-  return splitSentences(normalise(reply)).some(
-    (s) => !NEGATION.test(s) && !BOOKING_LINK_CONTEXT.test(s) && AVAILABLE_VERB.test(s) && TIME_WORDS.test(s),
+  const sentences = splitSentences(normalise(reply));
+  const assent = /^(?:sure|yes|yeah|yep|of course|absolutely|certainly|definitely|no problem|great|perfect)\b/i.test(sentences[0] ?? "");
+  return sentences.some(
+    (s) =>
+      (!NEGATION.test(s) && !BOOKING_LINK_CONTEXT.test(s) && AVAILABLE_VERB.test(s) && TIME_WORDS.test(s)) || impliesSlot(s, assent),
   );
 }
 
