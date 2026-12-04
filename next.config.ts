@@ -16,6 +16,8 @@ const nextConfig: NextConfig = {
       // Everything except the embeddable chat must not be framed by other sites.
       { source: "/", headers: [{ key: "X-Frame-Options", value: "DENY" }] },
       { source: "/:path((?!embed/).*)", headers: [{ key: "X-Frame-Options", value: "DENY" }] },
+      // Public brand images (used on the Whop product pages) can be loaded from anywhere.
+      { source: "/brand/:file*", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }] },
     ];
   },
 };
