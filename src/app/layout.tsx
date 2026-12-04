@@ -22,7 +22,6 @@ export const metadata: Metadata = {
   description: DESCRIPTION,
   applicationName: BRAND.name,
   keywords: ["AI receptionist for barbershops", "barbershop AI receptionist", "AI receptionist UK", "automated barbershop enquiries"],
-  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     locale: "en_GB",

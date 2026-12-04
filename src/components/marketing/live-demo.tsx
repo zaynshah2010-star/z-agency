@@ -222,8 +222,8 @@ export function LiveDemo() {
             maxLength={MAX}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder="Ask about prices, hours or booking"
-            className="max-h-28 min-h-10 flex-1 resize-none bg-transparent px-2.5 py-2 text-[15px] text-chalk placeholder:text-mute focus:outline-none"
+            placeholder="Ask a question"
+            className="max-h-28 min-h-10 flex-1 resize-none bg-transparent px-2.5 py-2 text-[16px] text-chalk placeholder:text-mute focus:outline-none sm:text-[15px]"
           />
           <button type="submit" disabled={pending || !input.trim()} className={buttonClass("primary", "icon", "h-10 w-10 shrink-0")} aria-label="Send">
             {pending ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ArrowUp className="h-4 w-4" aria-hidden="true" />}

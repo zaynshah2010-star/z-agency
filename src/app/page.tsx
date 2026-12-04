@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Wordmark } from "@/components/brand";
 import { ComparisonTable } from "@/components/marketing/comparison-table";
@@ -9,6 +10,8 @@ import { Testimonials } from "@/components/marketing/testimonials";
 import { WaitlistButton } from "@/components/marketing/waitlist-button";
 import { buttonClass, ButtonLink } from "@/components/ui/button";
 import { BRAND } from "@/lib/brand";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 const steps = [
   {
@@ -50,7 +53,7 @@ export default function HomePage() {
           <a href="#pricing" className={buttonClass("ghost", "sm")}>
             Pricing
           </a>
-          <a href="#faq" className={buttonClass("ghost", "sm", "hidden sm:inline-flex")}>
+          <a href="#faq" className={buttonClass("ghost", "sm")}>
             FAQ
           </a>
           <ButtonLink href="/sign-in" variant="ghost" size="sm">
@@ -154,7 +157,7 @@ export default function HomePage() {
                   A chat page you can share anywhere, plus a chat button for your own website. Answers prices, services, opening times and
                   location, and shares your booking link.
                 </p>
-                <TryDemoButton className="mt-3 inline-block text-[14px] text-brass underline-offset-4 hover:underline">
+                <TryDemoButton className="mt-2 inline-block py-1.5 text-[14px] text-brass underline-offset-4 hover:underline">
                   Try it in the live demo
                 </TryDemoButton>
               </div>
