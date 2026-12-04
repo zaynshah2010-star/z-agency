@@ -10,7 +10,7 @@ function reply(status: number, body: Record<string, unknown>) {
   return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-/** "Book a demo" form: saves the request for Super Admin to follow up. */
+/** "Book a demo" form and the WhatsApp/phone waitlists: saves the request for Super Admin to follow up. */
 export async function POST(request: Request) {
   const raw = await request.text().catch(() => "");
   if (raw.length > 4_000) return reply(413, { error: "That's a bit long. Please shorten your message." });
@@ -42,6 +42,7 @@ export async function POST(request: Request) {
     phone: d.phone,
     package: d.package,
     message: d.message,
+    request_type: d.type,
   });
   if (error) {
     console.error("[demo] could not save request", error.message);

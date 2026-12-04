@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Archivo } from "next/font/google";
 import type { ReactNode } from "react";
 import { BRAND } from "@/lib/brand";
+import { getAppUrl } from "@/lib/env";
 import "./globals.css";
 
 const archivo = Archivo({
@@ -11,9 +12,32 @@ const archivo = Archivo({
   display: "swap",
 });
 
+const TITLE = `${BRAND.name}: AI receptionist for UK barbershops`;
+const DESCRIPTION =
+  "An AI receptionist for independent UK barbershops. It answers customer questions about prices, services and opening times on your website, and sends them to your booking page. Try the live demo.";
+
 export const metadata: Metadata = {
-  title: { default: `${BRAND.name}: AI receptionist for barbershops`, template: `%s | ${BRAND.name}` },
-  description: "Answers customer questions about prices, opening times and booking, and hands anything tricky to you.",
+  metadataBase: new URL(getAppUrl()),
+  title: { default: TITLE, template: `%s | ${BRAND.name}` },
+  description: DESCRIPTION,
+  applicationName: BRAND.name,
+  keywords: ["AI receptionist for barbershops", "barbershop AI receptionist", "AI receptionist UK", "automated barbershop enquiries"],
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    locale: "en_GB",
+    siteName: BRAND.name,
+    title: TITLE,
+    description: DESCRIPTION,
+    url: "/",
+    images: [{ url: "/brand/og.png", width: 1200, height: 630, alt: `${BRAND.name}: the front desk that answers while you cut` }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITLE,
+    description: DESCRIPTION,
+    images: ["/brand/og.png"],
+  },
 };
 
 export const viewport: Viewport = {

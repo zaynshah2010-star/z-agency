@@ -3,7 +3,11 @@ import { Wordmark } from "@/components/brand";
 import { DemoForm } from "@/components/marketing/demo-form";
 import { isDemoPackage } from "@/lib/validation/demo";
 
-export const metadata = { title: "Book a demo" };
+export const metadata = {
+  title: "Book a free demo",
+  description: "See the Zagency AI receptionist answer with your own barbershop's prices and opening times. Book a free demo.",
+  alternates: { canonical: "/demo" },
+};
 
 export default async function DemoPage({ searchParams }: { searchParams: Promise<{ package?: string }> }) {
   const { package: requested } = await searchParams;
@@ -15,7 +19,7 @@ export default async function DemoPage({ searchParams }: { searchParams: Promise
       </Link>
       <div className="grid flex-1 gap-12 py-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] lg:py-20">
         <div>
-          <h1 className="type-display text-[36px] text-chalk sm:text-[44px]">Book a demo</h1>
+          <h1 className="type-display text-[36px] text-chalk sm:text-[44px]">Book a free demo</h1>
           <p className="mt-4 max-w-md text-[16px] leading-relaxed text-soft">
             Tell us about your shop and we'll arrange a time to show you the receptionist answering with your own prices and opening times.
           </p>

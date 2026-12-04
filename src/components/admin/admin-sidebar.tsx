@@ -12,7 +12,7 @@ const NAV = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
   { href: "/admin/businesses", label: "Barbershops", icon: Store },
   { href: "/admin/payments", label: "Payments", icon: CreditCard },
-  { href: "/admin/demo-requests", label: "Demo requests", icon: CalendarCheck },
+  { href: "/admin/demo-requests", label: "Demos and waitlists", icon: CalendarCheck },
   { href: "/admin/audit", label: "Audit log", icon: ScrollText },
 ];
 

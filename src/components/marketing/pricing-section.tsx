@@ -13,7 +13,8 @@ export function PricingSection() {
           Pricing
         </h2>
         <p className="mt-3 text-[16px] leading-relaxed text-soft">
-          Monthly packages in pounds, each with a one-time setup where we get the receptionist ready for your shop.
+          A monthly subscription in pounds, plus a one-time setup fee where we get the receptionist ready for your shop. Starter is available
+          now. Growth and Complete open when the WhatsApp and phone receptionists launch. Cancel any time.
         </p>
       </div>
 

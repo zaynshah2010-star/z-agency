@@ -10,7 +10,7 @@ import { BRAND } from "@/lib/brand";
 import { getAppUrl, getSupabasePublicEnv } from "@/lib/env";
 import { planName } from "@/lib/pricing";
 
-export const metadata = { title: "Dashboard" };
+export const metadata = { title: "Dashboard", robots: { index: false, follow: false } };
 // Signed-in pages: always rendered per request, never built ahead of time.
 export const dynamic = "force-dynamic";
 

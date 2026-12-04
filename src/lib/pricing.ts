@@ -283,40 +283,69 @@ const fee = (id: PlanId) => {
   return p?.setupFee ? `${CURRENCY_SYMBOL}${p.setupFee}` : "no fee";
 };
 
+/**
+ * The questions barbershop owners actually ask before buying. Every answer describes the product as it
+ * works today; update them when a feature ships.
+ */
 export const PRICING_FAQ: FaqItem[] = [
+  {
+    question: "What exactly does the AI receptionist do?",
+    answer:
+      "It answers your customers on your website, day and night: prices, services, opening times, where you are and how to book. It only uses the information you've given it. When someone wants to book, it sends them to your booking page. It can't see your diary, take payments or make bookings.",
+  },
+  {
+    question: "Does it replace my existing receptionist?",
+    answer:
+      "No. It covers the moments nobody can get to the phone or the messages: while you're mid-cut, after hours and on busy Saturdays. Anything it can't help with, it points back to you.",
+  },
+  {
+    question: "Can it work with Fresha or Booksy?",
+    answer:
+      "Yes, as a link. It shares your Fresha, Booksy, Square or other booking page whenever a customer wants to book. It doesn't connect to those systems, so it can't see free slots or create bookings, and it never tells a customer that a time is available.",
+  },
+  {
+    question: "Does it make appointments automatically?",
+    answer:
+      "No. It never books, cancels or moves appointments. Customers book themselves on your booking page, so your diary stays exactly as you run it now.",
+  },
+  {
+    question: "What happens when the AI doesn't know an answer?",
+    answer:
+      "It says it doesn't have that information instead of guessing. On Starter it gives the customer your phone number or email. On Growth and Complete it can also pass the question to you, with the customer's name and number.",
+  },
+  {
+    question: "Can customers speak to a human?",
+    answer:
+      "Yes. When a customer asks for a person, complains or raises a refund, the receptionist steps aside. On Starter it gives them your phone number or email. On Growth and Complete it also logs the request in your dashboard with their contact details, and can alert you in Slack or Discord. It doesn't transfer live calls; that will come with the phone receptionist.",
+  },
+  {
+    question: "Is WhatsApp available yet?",
+    answer:
+      "Not yet. The WhatsApp receptionist is in development and is planned for Growth and Complete, which open when it's ready. Join the WhatsApp waitlist on this page and we'll tell you when it launches.",
+  },
+  {
+    question: "Is the phone receptionist available yet?",
+    answer:
+      "Not yet. It's planned for the Complete package. Join the phone waitlist on this page and we'll tell you when it launches.",
+  },
   {
     question: "Is there a setup fee?",
     answer: `Yes, a one-time fee: ${fee("starter")} for Starter, ${fee("growth")} for Growth and ${fee("complete")} for Complete. It covers configuring the receptionist for your barbershop: adding your services, prices, opening times, policies, FAQs and booking link, setting how it talks, and testing it before it goes live.`,
   },
   {
-    question: "Can I use my existing booking software?",
+    question: "Can I cancel my subscription?",
     answer:
-      "Yes. The receptionist shares your existing booking link, whether that's Fresha, Booksy or another system, whenever a customer wants to book. It doesn't connect to your diary, so it can't see free slots or make bookings itself, and it never tells a customer that a time is available.",
+      "Yes, at any time from your Whop account. Your package stays active until the end of the month you've already paid for. To move to a different package instead, get in touch.",
   },
   {
-    question: "Can the AI transfer customers to a human?",
+    question: "Are messages unlimited?",
     answer:
-      "On Growth and Complete, yes. When a customer asks for a person, makes a complaint, asks about a refund or has an unusual request, the conversation is flagged in your dashboard and the customer can leave their name and number for you. You can also get these alerts in Slack or Discord. On Starter, the receptionist gives the customer your phone number or email instead. Live call transfer will come with the phone receptionist, which isn't available yet.",
+      "No. Each package is priced for a typical independent barbershop, and additional usage charges may apply where usage is unusually high. Your dashboard shows how many conversations you've had this month.",
   },
   {
-    question: "Does the AI work outside business hours?",
+    question: "How does Zagency protect customer information?",
     answer:
-      "Yes. The website chat answers around the clock using your shop's information. Anything that needs a person waits in your dashboard until you're back.",
-  },
-  {
-    question: "Can I change my package later?",
-    answer:
-      "Yes. Get in touch and we'll move you to a different package. Growth and Complete open once the WhatsApp and phone receptionists are ready; until then you can join their waitlists.",
-  },
-  {
-    question: "Are phone calls and WhatsApp messages unlimited?",
-    answer:
-      "No. Each package is priced for a typical independent barbershop, and additional usage charges may apply where usage is unusually high. WhatsApp and phone aren't available yet, and their usage limits will be confirmed before they launch.",
-  },
-  {
-    question: "How does the AI learn about my barbershop?",
-    answer:
-      "From what you enter in your dashboard: services, prices, opening times, policies, FAQs and team. It doesn't search the internet or guess. If something isn't there, it says it doesn't know and offers to pass the question to you. Changes apply straight away.",
+      "Each shop's information and conversations are kept separate from every other shop's, and the database itself enforces that separation, not just the website. Our support team can only open a shop's conversations for 30 minutes at a time, with a recorded reason the owner can see in their settings. Our privacy page lists exactly what's stored and who processes it.",
   },
 ];
 

@@ -4,9 +4,9 @@ import { Badge } from "@/components/ui/badge";
 import { EmptyState, PageHeader, Panel } from "@/components/ui/panel";
 import { requireAdmin } from "@/lib/auth/admin";
 import { formatDateTime, formatRelative } from "@/lib/time";
-import { DEMO_PACKAGE_LABELS, isDemoPackage } from "@/lib/validation/demo";
+import { DEMO_PACKAGE_LABELS, isDemoPackage, isRequestType, REQUEST_TYPE_LABELS } from "@/lib/validation/demo";
 
-export const metadata = { title: "Demo requests" };
+export const metadata = { title: "Demo requests and waitlists" };
 
 type Row = {
   id: string;
@@ -17,6 +17,7 @@ type Row = {
   package: string;
   message: string | null;
   status: "new" | "contacted" | "closed";
+  request_type?: string;
   created_at: string;
 };
 
@@ -26,17 +27,18 @@ export default async function DemoRequestsPage() {
   if (error) throw new Error(`Could not load demo requests: ${error.message}`);
   const rows = (data ?? []) as Row[];
   const open = rows.filter((r) => r.status === "new").length;
+  const waitlist = rows.filter((r) => r.request_type && r.request_type !== "demo").length;
 
   return (
     <>
       <PageHeader
-        title="Demo requests"
-        description={`From the website's "Book a demo" form. ${open} waiting for a reply.`}
+        title="Demo requests and waitlists"
+        description={`From the website's "Book a demo" form and the WhatsApp and phone waitlists (${waitlist} on a waitlist). ${open} waiting for a reply.`}
       />
       <Panel bodyClassName="p-0 sm:p-0">
         {rows.length === 0 ? (
           <EmptyState icon={<CalendarCheck className="h-7 w-7" />} title="No demo requests yet">
-            When a barbershop books a demo from your website, it appears here.
+            When a barbershop books a demo or joins a waitlist on your website, it appears here.
           </EmptyState>
         ) : (
           <ul className="divide-y divide-line">
@@ -45,7 +47,11 @@ export default async function DemoRequestsPage() {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <p className="text-[15px] font-medium text-chalk">{r.shop_name}</p>
-                    <Badge tone={r.package === "complete" ? "brass" : "mute"}>{isDemoPackage(r.package) ? DEMO_PACKAGE_LABELS[r.package] : r.package}</Badge>
+                    {isRequestType(r.request_type) && r.request_type !== "demo" ? (
+                      <Badge tone="steel">{REQUEST_TYPE_LABELS[r.request_type]}</Badge>
+                    ) : (
+                      <Badge tone={r.package === "complete" ? "brass" : "mute"}>{isDemoPackage(r.package) ? DEMO_PACKAGE_LABELS[r.package] : r.package}</Badge>
+                    )}
                     <span className="text-xs text-mute" title={formatDateTime(r.created_at)}>
                       {formatRelative(r.created_at)}
                     </span>

@@ -58,12 +58,19 @@ describe("pricing configuration", () => {
     }
   });
 
-  it("has the seven FAQs and the transparency note", () => {
-    assert.equal(PRICING_FAQ.length, 7);
-    assert.match(PRICING_FAQ[0]!.answer, /£99 for Starter, £149 for Growth and £199 for Complete/);
+  it("answers the owner questions and keeps the transparency note", () => {
+    const questions = PRICING_FAQ.map((f) => f.question);
+    for (const q of [/what exactly does/i, /replace my existing receptionist/i, /fresha or booksy/i, /make appointments/i, /doesn't know/i, /speak to a human/i, /whatsapp available/i, /phone receptionist available/i, /setup fee/i, /cancel/i, /protect customer information/i]) {
+      assert.ok(questions.some((x) => q.test(x)), `missing FAQ ${q}`);
+    }
+    const setup = PRICING_FAQ.find((f) => /setup fee/i.test(f.question))!;
+    assert.match(setup.answer, /£99 for Starter, £149 for Growth and £199 for Complete/);
     assert.match(PRICING_NOTE, /Additional usage charges may apply/);
     const all = PRICING_FAQ.map((f) => f.answer).join(" ");
     assert.ok(!/\bunlimited\b/i.test(all.replace(/aren't unlimited|are not unlimited/gi, "")), "never promises unlimited usage");
+    assert.ok(!/\b(integrates|connected) (with|to) (fresha|booksy)/i.test(all), "never claims a booking integration");
+    assert.match(PRICING_FAQ.find((f) => /whatsapp available/i.test(f.question))!.answer, /^Not yet/);
+    assert.match(PRICING_FAQ.find((f) => /phone receptionist available/i.test(f.question))!.answer, /^Not yet/);
   });
 });
 
