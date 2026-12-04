@@ -1,4 +1,4 @@
-import { DEFAULT_GROQ_MODEL, LIMITS } from "../config";
+import { DEFAULT_GROQ_MODEL, LIMITS, RETIRED_GROQ_MODELS } from "../config";
 
 export interface LlmMessage {
   role: "system" | "user" | "assistant";
@@ -30,6 +30,39 @@ export class AiUnavailableError extends Error {
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 
+/** Swaps a retired Groq model for its replacement. */
+export function resolveGroqModel(requested: string | null | undefined): string {
+  const model = requested?.trim() || DEFAULT_GROQ_MODEL;
+  const replacement = RETIRED_GROQ_MODELS[model];
+  if (replacement) {
+    console.warn(`[ai] GROQ_MODEL "${model}" has been retired by Groq; using "${replacement}". Update GROQ_MODEL to stop this warning.`);
+    return replacement;
+  }
+  return model;
+}
+
+/** gpt-oss models think before answering; those tokens need room, and the thinking isn't needed back. */
+export function isReasoningModel(model: string): boolean {
+  return model.startsWith("openai/gpt-oss");
+}
+
+/** Extra token room for a reasoning model's thinking, on top of the reply itself. */
+const REASONING_HEADROOM = 1024;
+
+export function buildGroqBody(model: string, messages: LlmMessage[], options: CompletionOptions) {
+  const maxTokens = options.maxTokens ?? LIMITS.maxOutputTokens;
+  const reasoning = isReasoningModel(model);
+  return {
+    model,
+    messages,
+    temperature: options.temperature ?? 0.3,
+    ...(reasoning
+      ? { max_completion_tokens: maxTokens + REASONING_HEADROOM, reasoning_effort: "low", include_reasoning: false }
+      : { max_tokens: maxTokens }),
+    ...(options.json ? { response_format: { type: "json_object" } } : {}),
+  };
+}
+
 /** Minimal Groq client over the OpenAI-compatible REST API (no SDK needed). */
 export class GroqClient implements LlmClient {
   constructor(
@@ -45,13 +78,7 @@ export class GroqClient implements LlmClient {
       res = await this.fetchImpl(GROQ_URL, {
         method: "POST",
         headers: { Authorization: `Bearer ${this.apiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model: this.model,
-          messages,
-          temperature: options.temperature ?? 0.3,
-          max_tokens: options.maxTokens ?? LIMITS.maxOutputTokens,
-          ...(options.json ? { response_format: { type: "json_object" } } : {}),
-        }),
+        body: JSON.stringify(buildGroqBody(this.model, messages, options)),
         signal: AbortSignal.timeout(this.timeoutMs),
       });
     } catch (err) {
@@ -80,5 +107,5 @@ export class GroqClient implements LlmClient {
 export function createLlmFromEnv(): LlmClient | null {
   const key = process.env.GROQ_API_KEY?.trim();
   if (!key) return null;
-  return new GroqClient(key, process.env.GROQ_MODEL?.trim() || DEFAULT_GROQ_MODEL);
+  return new GroqClient(key, resolveGroqModel(process.env.GROQ_MODEL));
 }

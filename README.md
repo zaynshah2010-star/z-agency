@@ -59,7 +59,7 @@ Sign out and back in, then open `/admin`. There is deliberately no button for th
 
 1. Create an API key at [console.groq.com/keys](https://console.groq.com/keys).
 2. Put it in `.env.local` as `GROQ_API_KEY`.
-3. `GROQ_MODEL` chooses the model (default `llama-3.3-70b-versatile`). Use any model listed as **Production** at [console.groq.com/docs/models](https://console.groq.com/docs/models). You only change it in the env file.
+3. `GROQ_MODEL` chooses the model (default `openai/gpt-oss-120b`). Use any model listed as **Production** at [console.groq.com/docs/models](https://console.groq.com/docs/models). You only change it in the env file.
 
 Without a Groq key the app still runs: the chat replies with the shop's booking link and phone number and logs a handover, instead of pretending to answer.
 
@@ -234,6 +234,8 @@ Recommended before launch: turn on two-factor authentication for admin accounts 
 
 **Works once keys are added:** sign up, sign in, sign out, protected dashboard, shop setup, editing business info, opening times, policies, human contact and team, services and prices, FAQs, AI settings (on/off, welcome message, tone, instructions), conversations, handovers with New / In progress / Resolved, overview figures from real data, public chat page, website embed, handover alerts via webhook, rate limiting, fallbacks, package limits, the Package page, and Whop payments switching packages on and off.
 
+**Website:** the homepage has a live demo (the real receptionist answering for The Groom Room, a labelled fictional shop; `/api/demo-chat`, nothing saved, rate limited per visitor and per day), "Available now" and "Coming soon" labels, WhatsApp and phone waitlists that save to **Super Admin → Demos and waitlists**, a privacy page at `/privacy`, and a testimonials section that stays hidden until you add real quotes to `src/lib/testimonials.ts`.
+
 **Needs credentials:** Supabase (everything that stores data) and Groq (AI replies). Without them the app says so plainly rather than faking it.
 
 **Super Admin:** works once the second migration is run and you've added yourself as an admin. Until real customers sign up, its pages show empty states.
@@ -247,3 +249,4 @@ Recommended before launch: turn on two-factor authentication for admin accounts 
 - Leaked password protection. Supabase only offers it on the Pro plan.
 - Sending usage charges automatically. Shops over their allowance are flagged; charging them is up to you.
 - Forcing two-factor sign-in for admins in the app itself.
+- Account deletion from the dashboard. Deletion requests are handled by email for now, as the privacy page says.
