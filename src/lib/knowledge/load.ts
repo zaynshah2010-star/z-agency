@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { StoreUnavailableError } from "../ai/store";
-import { toEntitlement, type Entitlement } from "../billing/entitlement";
+import { toAccess, type Access } from "../billing/access";
 import {
   toNumberOrNull,
   type AiSettingsRow,
@@ -22,7 +22,8 @@ export interface LoadedBusiness {
   suspended: boolean;
   ownerId: string;
   /** The shop's package and what it unlocks. */
-  entitlement: Entitlement;
+  /** Subscription and what it allows, from business_access(). */
+  access: Access;
 }
 
 export function toKnowledge(
@@ -69,14 +70,14 @@ export async function loadKnowledgeBySlug(db: SupabaseClient, slug: string): Pro
   if (!business) return null;
   const b = business as BusinessRow;
 
-  const [settings, services, staff, faqs, plan] = await Promise.all([
+  const [settings, services, staff, faqs, access] = await Promise.all([
     db.from("ai_settings").select("*").eq("business_id", b.id).maybeSingle(),
     db.from("services").select("*").eq("business_id", b.id).order("sort_order").order("created_at"),
     db.from("staff").select("*").eq("business_id", b.id).order("created_at"),
     db.from("faqs").select("*").eq("business_id", b.id).order("created_at"),
-    db.rpc("business_plan", { p_business_id: b.id }),
+    db.rpc("business_access", { p_business_id: b.id }),
   ]);
-  const failed = [settings, services, staff, faqs, plan].find((r) => r.error);
+  const failed = [settings, services, staff, faqs, access].find((r) => r.error);
   if (failed?.error) throw new StoreUnavailableError(failed.error.message);
 
   const s = (settings.data ?? null) as AiSettingsRow | null;
@@ -85,6 +86,6 @@ export async function loadKnowledgeBySlug(db: SupabaseClient, slug: string): Pro
     webhookUrl: s?.handover_webhook_url ?? null,
     suspended: b.suspended === true,
     ownerId: b.owner_id,
-    entitlement: toEntitlement((Array.isArray(plan.data) ? plan.data[0] : plan.data) as { plan?: unknown; source?: unknown } | null),
+    access: toAccess((Array.isArray(access.data) ? access.data[0] : access.data) as Record<string, unknown> | null),
   };
 }

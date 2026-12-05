@@ -22,7 +22,7 @@ export default async function AdminOverviewPage() {
     {
       label: "Live now",
       value: String(shops.filter((s) => shopState(s) === "live").length),
-      hint: `${shops.filter((s) => s.planSource === "whop").length} paying through Whop`,
+      hint: `${shops.filter((s) => s.canUseAi && s.provider === "whop").length} paying through Whop, ${shops.filter((s) => s.status === "trialing").length} on a trial`,
     },
     { label: "Conversations", value: String(conv30), hint: "Last 30 days, all shops" },
     { label: "Handled by AI", value: pct === null ? "–" : `${pct}%`, hint: pct === null ? "No conversations yet" : "Last 30 days, no person needed" },
@@ -34,7 +34,8 @@ export default async function AdminOverviewPage() {
       if (s.suspended) reasons.push("Paused");
       if (s.openHandovers >= 3) reasons.push(`${s.openHandovers} open handovers`);
       if (s.overAllowance) reasons.push(`Over its fair-use allowance (${s.conversationsMonth} chats this month)`);
-      if (!s.plan && s.subscriptionStatus === "past_due") reasons.push("Payment overdue");
+      if (s.status === "past_due") reasons.push("Payment failed");
+      if (s.status === "trialing" && s.trialEnd && new Date(s.trialEnd).getTime() - Date.now() < 3 * 864e5) reasons.push("Trial ends within 3 days");
       const gaps = setupGaps(s);
       if (gaps.length) reasons.push(gaps.map((g, i) => (i ? g.charAt(0).toLowerCase() + g.slice(1) : g)).join(", "));
       return { s, reasons };

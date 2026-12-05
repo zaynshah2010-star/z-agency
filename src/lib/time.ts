@@ -62,3 +62,17 @@ export function startOfMonthInLondon(now: Date = new Date()): Date {
   // Noon UTC on the 1st is always the 1st in London; startOfTodayInLondon then finds its midnight.
   return startOfTodayInLondon(new Date(Date.UTC(get("year"), get("month") - 1, 1, 12)));
 }
+
+/** A calendar date in UK time, for example "4 Dec 2026". */
+export function formatDate(iso: string): string {
+  return new Intl.DateTimeFormat("en-GB", { timeZone: TZ, day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
+}
+
+/** The last second of a calendar day (YYYY-MM-DD) in UK time, or null if it isn't a valid date. */
+export function endOfDayInLondon(ymd: string): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return null;
+  const noonUtc = new Date(`${ymd}T12:00:00Z`);
+  if (Number.isNaN(noonUtc.getTime()) || noonUtc.toISOString().slice(0, 10) !== ymd) return null;
+  const londonHour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", hour12: false }).format(noonUtc));
+  return new Date(Date.parse(`${ymd}T23:59:59Z`) - (londonHour - 12) * 3_600_000);
+}

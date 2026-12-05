@@ -3,8 +3,8 @@ import Link from "next/link";
 import { HandoverStatusForm } from "@/components/dashboard/handover-status-form";
 import { EmptyState, PageHeader, Panel } from "@/components/ui/panel";
 import { HANDOVER_REASON_LABELS, HANDOVER_STATUS_LABELS, HANDOVER_STATUSES, type HandoverStatus } from "@/lib/ai/types";
-import { PlanLock } from "@/components/dashboard/plan-lock";
-import { getOwnerEntitlement, requireBusiness } from "@/lib/auth/context";
+import { requireArea } from "@/lib/auth/context";
+import { AreaLocked, PlanLock } from "@/components/dashboard/plan-lock";
 import type { HandoverRow } from "@/lib/db/types";
 import { formatRelative } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -19,8 +19,9 @@ const FILTERS: Array<{ value: Filter; label: string }> = [
 ];
 
 export default async function HandoversPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
-  const { supabase, business } = await requireBusiness();
-  const { limits } = await getOwnerEntitlement();
+  const { supabase, business, access, allowed } = await requireArea("handovers");
+  if (!allowed) return <AreaLocked title="Handovers" status={access.status} />;
+  const { limits } = access;
   if (!limits.enquiryManagement) {
     return (
       <>

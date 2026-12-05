@@ -6,6 +6,7 @@ import {
   ExternalLink,
   LayoutDashboard,
   LifeBuoy,
+  Lock,
   LogOut,
   Menu,
   MessagesSquare,
@@ -41,6 +42,7 @@ export function Sidebar({
   isAdmin = false,
   planLabel,
   handoversIncluded,
+  locked = [],
 }: {
   businessName: string;
   chatUrl: string;
@@ -50,6 +52,8 @@ export function Sidebar({
   planLabel: string;
   /** False on packages without the handover inbox: the link stays, marked as part of Growth. */
   handoversIncluded: boolean;
+  /** Pages the subscription status doesn't open (enforced on the server; marked here so it isn't a surprise). */
+  locked?: string[];
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -75,10 +79,12 @@ export function Sidebar({
             {active ? <span className="absolute -left-4 top-2 h-6 w-[3px] rounded-r bg-brass" aria-hidden="true" /> : null}
             <Icon className={cn("h-[18px] w-[18px]", active ? "text-brass" : "")} aria-hidden="true" />
             <span className="flex-1">{label}</span>
-            {href === "/dashboard/handovers" && !handoversIncluded ? (
+            {locked.includes(href) ? (
+              <Lock className="h-3.5 w-3.5 text-mute" aria-label="Not available on your current subscription" />
+            ) : href === "/dashboard/handovers" && !handoversIncluded ? (
               <span className="rounded-full border border-line-strong px-1.5 text-[11px] leading-[18px] text-mute">Growth</span>
             ) : null}
-            {href === "/dashboard/handovers" && handoversIncluded && openHandovers > 0 ? (
+            {!locked.includes(href) && href === "/dashboard/handovers" && handoversIncluded && openHandovers > 0 ? (
               <span className="tnum rounded-full bg-brass px-1.5 text-[11px] font-semibold leading-[18px] text-ink" aria-label={`${openHandovers} open`}>
                 {openHandovers}
               </span>

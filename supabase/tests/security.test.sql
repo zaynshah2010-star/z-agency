@@ -151,79 +151,202 @@ select public.admin_set_demo_request_status((select id from public.admin_list_de
 select test.check((select status::text from public.admin_list_demo_requests() limit 1) = 'contacted', 'admin can update a demo request');
 reset role;
 
--- ---------------------------------------------------------------- packages and Whop billing
+-- ---------------------------------------------------------------- subscriptions and access
+-- Shops: A pays through Whop, B through a future provider (apply_billing_event), C is managed by hand.
 insert into auth.users (id, email, email_confirmed_at) values ('cdcdcdcd-0000-4000-8000-000000000004', 'unconfirmed@example.com', null);
 set role authenticated;
+select test.as_user('adadadad-0000-4000-8000-000000000003');
+select public.admin_set_shop_suspended((select id from public.admin_list_shops() where slug = 'shop-b'), false, '');
 select test.as_user('cdcdcdcd-0000-4000-8000-000000000004');
 insert into public.businesses (owner_id, slug, business_name) values ('cdcdcdcd-0000-4000-8000-000000000004', 'shop-c', 'Shop C');
+
+-- 1. new customer registration
 select test.as_user('aaaaaaaa-0000-4000-8000-000000000001');
-select test.check((select plan from public.business_plan((select id from public.businesses limit 1))) is null, 'a new shop has no package');
-select test.refused($$update public.businesses set plan_override = 'complete'$$, 'owner cannot give themselves a package');
-select test.refused($$insert into public.businesses (owner_id, slug, business_name, plan_override) values ('aaaaaaaa-0000-4000-8000-000000000001', 'sneaky2', 'x', 'complete')$$, 'owner cannot set a package on insert');
-select test.refused($$insert into public.subscriptions (whop_membership_id, whop_product_id, plan, status, last_event_at) values ('mem_x', 'prod_x', 'complete', 'active', now())$$, 'owner cannot create a payment record');
-select test.refused($$select public.record_whop_membership('msg_fake', 'membership.activated', now(), 'mem_fake', 'prod_x', 'complete', 'active', 'owner-a@example.com', null, null, false, null)$$, 'owner cannot fake a Whop event');
-select test.refused($$select * from public.admin_list_subscriptions()$$, 'owner cannot list payments');
-select test.refused($$select * from public.admin_shop_billing()$$, 'owner cannot list every shop''s package');
-select test.refused($$select public.admin_set_shop_plan((select id from public.businesses limit 1), 'complete', 'free upgrade')$$, 'owner cannot set a package through the API');
+create temp table ids as select slug, id from public.businesses;
+reset role;
+insert into ids select slug, id from public.businesses where slug in ('shop-b', 'shop-c');
+grant select on ids to public;
+set role authenticated;
+select test.as_user('aaaaaaaa-0000-4000-8000-000000000001');
+select test.check((select status::text from public.business_access((select id from ids where slug = 'shop-a'))) = 'onboarding', 'a new shop starts in onboarding');
+select test.check((select not can_use_ai from public.business_access((select id from ids where slug = 'shop-a'))), 'an onboarding shop cannot use the AI');
+select test.check((select count(*) from public.subscriptions) = 1, 'owner sees their own subscription');
+select test.check((select event_type from public.subscription_events order by id limit 1) = 'created', 'owner sees their subscription history');
+
+-- an owner cannot change their own subscription in any way
+select test.refused($$update public.subscriptions set status = 'active', plan_id = 'complete'$$, 'owner cannot activate their own subscription');
+select test.refused($$insert into public.subscriptions (business_id, plan_id, status) values ((select id from ids where slug = 'shop-a'), 'complete', 'active')$$, 'owner cannot create a subscription');
+select test.refused($$delete from public.subscriptions$$, 'owner cannot delete their subscription');
+select test.refused($$insert into public.subscription_events (business_id, event_type, actor) values ((select id from ids where slug = 'shop-a'), 'activated', 'system')$$, 'owner cannot write subscription history');
+select test.refused($$select provider_customer_id, provider_subscription_id from public.subscriptions$$, 'owner cannot read provider ids');
+select test.refused($$select reason, admin_user_id from public.subscription_events$$, 'owner cannot read admin reasons or identities');
+select test.refused($$select public.record_whop_membership('msg_fake', 'membership.activated', now(), 'mem_fake', 'prod_x', 'complete', 'active', 'owner-a@example.com', null, null, false, null)$$, 'owner cannot fake a Whop membership event');
+select test.refused($$select public.record_whop_payment('msg_fake', 'payment.succeeded', now(), 'pay_fake', 'mem_fake', 'complete', true, 19900, 'gbp', null)$$, 'owner cannot fake a Whop payment');
+select test.refused($$select public.apply_billing_event('stripe', 'evt_fake', 'invoice.paid', now(), (select id from ids where slug = 'shop-a'), 'active', 'complete', null, null, null, null, null, false, null, null, null, null)$$, 'owner cannot fake a payment provider event');
+select test.refused($$select public.change_subscription((select id from ids where slug = 'shop-a'), 'active', 'complete', 'manual', null, null, null, null, null, false, false, 'system', null, null, null, now())$$, 'owner cannot call the internal subscription change');
+select test.refused($$select public.apply_provider_state((select id from ids where slug = 'shop-a'), 'whop', 'active', 'complete', null, null, null, null, null, false, null, now())$$, 'owner cannot call the provider update');
+select test.refused($$select public.expire_lapsed_subscriptions()$$, 'owner cannot run the expiry job');
+select test.refused($$select public.admin_activate_subscription((select id from ids where slug = 'shop-a'), 'complete', null, 'free upgrade')$$, 'owner cannot activate through the admin API');
+select test.refused($$select public.admin_grant_complimentary((select id from ids where slug = 'shop-a'), 'complete', null, 'free upgrade')$$, 'owner cannot grant themselves complimentary access');
+select test.refused($$select public.admin_set_trial((select id from ids where slug = 'shop-a'), 'complete', now() + interval '30 days', 'free trial')$$, 'owner cannot start their own trial');
+select test.refused($$select public.admin_revoke_subscription((select id from ids where slug = 'shop-b'), 'sabotage attempt')$$, 'owner cannot end another shop''s subscription');
+select test.refused($$select * from public.admin_shop_billing()$$, 'owner cannot list every shop''s subscription');
+select test.refused($$select * from public.admin_subscription_history((select id from ids where slug = 'shop-b'))$$, 'owner cannot read another shop''s history through the admin API');
+select test.refused($$select * from public.admin_list_whop_memberships()$$, 'owner cannot list payments');
 select test.refused($$select * from public.whop_webhook_events$$, 'owner cannot read webhook deliveries');
+select test.refused($$select * from public.billing_webhook_events$$, 'owner cannot read provider deliveries');
 reset role;
 set role anon;
 select test.as_user(null);
-select test.refused($$select * from public.subscriptions$$, 'anonymous visitor cannot read payments');
+select test.refused($$select * from public.subscriptions$$, 'anonymous visitor cannot read subscriptions');
+select test.refused($$select * from public.subscription_events$$, 'anonymous visitor cannot read billing history');
+select test.refused($$select * from public.business_access((select id from ids where slug = 'shop-a'))$$, 'anonymous visitor cannot look up access');
 select test.refused($$select public.record_whop_membership('msg_fake', 'membership.activated', now(), 'mem_fake', 'prod_x', 'complete', 'active', 'x@example.com', null, null, false, null)$$, 'anonymous visitor cannot fake a Whop event');
-select test.refused($$select * from public.business_plan('00000000-0000-4000-8000-000000000000')$$, 'anonymous visitor cannot look up packages');
 reset role;
 
+-- 2. paid subscription through Whop (shop A)
 set role service_role;
 select test.check(public.record_whop_membership('msg_1', 'membership.activated', '2026-12-01 10:00+00', 'mem_a', 'prod_starter', 'starter', 'active', ' Owner-A@Example.com ', 'user_a', '2027-01-01 10:00+00', false, null) = 'applied', 'a Whop event is applied');
 select test.check(public.record_whop_membership('msg_1', 'membership.activated', '2026-12-01 10:00+00', 'mem_a', 'prod_starter', 'starter', 'active', 'owner-a@example.com', 'user_a', null, false, null) = 'duplicate', 'a repeated delivery is ignored');
-select test.check((select business_id from public.subscriptions where whop_membership_id = 'mem_a') = (select id from public.businesses where slug = 'shop-a'), 'payment is matched to the shop by its confirmed email, ignoring case');
+select test.check((select business_id from public.whop_memberships where whop_membership_id = 'mem_a') = (select id from ids where slug = 'shop-a'), 'payment is matched to the shop by its confirmed email, ignoring case');
 select public.record_whop_membership('msg_c', 'membership.activated', '2026-12-01 10:00+00', 'mem_c', 'prod_growth', 'growth', 'active', 'unconfirmed@example.com', 'user_c', null, false, null);
-select test.check((select business_id from public.subscriptions where whop_membership_id = 'mem_c') is null, 'payment is never matched to an unconfirmed email');
+select test.check((select business_id from public.whop_memberships where whop_membership_id = 'mem_c') is null, 'payment is never matched to an unconfirmed email');
 select public.record_whop_membership('msg_z', 'membership.activated', '2026-12-01 10:00+00', 'mem_z', 'prod_starter', 'starter', 'active', 'late@example.com', 'user_z', null, false, null);
-select test.check((select count(*) from public.subscriptions where business_id is null) = 2, 'unmatched payments are kept for an admin');
+select test.check(public.record_whop_payment('msg_zp', 'payment.succeeded', '2026-12-01 10:00+00', 'pay_z', 'mem_z', 'starter', true, 9900, 'gbp', 'subscription_create') = 'applied', 'a payment for an unmatched membership is kept');
+select test.check((select count(*) from public.whop_memberships where business_id is null) = 2, 'unmatched payments are kept for an admin');
+select test.check(public.record_whop_payment('msg_p1', 'payment.succeeded', '2026-12-01 10:01+00', 'pay_1', 'mem_a', 'starter', true, 9900, 'gbp', 'subscription_create') = 'applied', 'a Whop payment is recorded');
 reset role;
 
 set role authenticated;
 select test.as_user('aaaaaaaa-0000-4000-8000-000000000001');
-select test.check((select plan::text from public.business_plan((select id from public.businesses limit 1))) = 'starter', 'owner A has Starter after paying');
-select test.check((select source from public.business_plan((select id from public.businesses limit 1))) = 'whop', 'owner A''s package comes from Whop');
-select test.check((select count(*) from public.subscriptions) = 1, 'owner A sees only their own payment');
-select test.refused($$select email, whop_membership_id from public.subscriptions$$, 'owner cannot read Whop ids or emails');
+select test.check((select status::text || '/' || plan_id::text || '/' || billing_provider from public.business_access((select id from ids where slug = 'shop-a'))) = 'active/starter/whop', 'owner A is active on Starter through Whop');
+select test.check((select can_use_ai from public.business_access((select id from ids where slug = 'shop-a'))), 'a paid shop can use the AI');
+select test.check((select amount_pence = 9900 and currency = 'GBP' from public.subscription_events where event_type = 'payment_succeeded'), 'owner A sees the payment in their billing history');
+select test.check((select count(*) from public.whop_memberships) = 1, 'owner A sees only their own Whop membership');
+select test.refused($$select email, whop_membership_id from public.whop_memberships$$, 'owner cannot read Whop ids or emails');
+
+-- 7. cross-business restrictions
 select test.as_user('bbbbbbbb-0000-4000-8000-000000000002');
-select test.check((select count(*) from public.subscriptions) = 0, 'owner B cannot see owner A''s payment');
-select test.check((select count(*) from public.business_plan((select id from public.businesses where slug = 'shop-a' limit 1))) = 0, 'owner B cannot look up shop A''s package');
+select test.check((select count(*) from public.business_access((select id from ids where slug = 'shop-a'))) = 0, 'owner B cannot look up shop A''s access');
+select test.check((select count(*) from public.subscriptions) = 1, 'owner B sees only their own subscription');
+select test.check(not exists (select 1 from public.subscription_events where business_id = (select id from ids where slug = 'shop-a')), 'owner B cannot read shop A''s billing history');
+select test.check((select count(*) from public.whop_memberships) = 0, 'owner B cannot see owner A''s payment');
+select test.check(not public.has_support_access((select id from ids where slug = 'shop-a')), 'an owner has no support access to other shops');
 reset role;
 
+-- failed payment, recovery, cancellation, expiry (shop A)
 set role service_role;
 select test.check(public.record_whop_membership('msg_0', 'membership.activated', '2026-11-30 10:00+00', 'mem_a', 'prod_complete', 'complete', 'active', 'owner-a@example.com', 'user_a', null, false, null) = 'stale', 'an older event cannot overwrite a newer one');
-select test.check((select plan::text from public.subscriptions where whop_membership_id = 'mem_a') = 'starter', 'the newer event still stands');
-select public.record_whop_membership('msg_2', 'membership.updated', '2026-12-02 10:00+00', 'mem_a', 'prod_starter', 'starter', 'past_due', null, null, null, null, null);
-select test.check((select plan::text from public.business_plan((select id from public.businesses where slug = 'shop-a'))) = 'starter', 'a failed renewal keeps the package while Whop retries the card');
-select test.check((select email from public.subscriptions where whop_membership_id = 'mem_a') = 'owner-a@example.com', 'a missing email in a later event keeps the one on file');
-select public.record_whop_membership('msg_3', 'membership.deactivated', '2026-12-03 10:00+00', 'mem_a', 'prod_starter', 'starter', 'canceled', 'owner-a@example.com', 'user_a', null, false, null);
-select test.check((select plan from public.business_plan((select id from public.businesses where slug = 'shop-a'))) is null, 'a cancelled membership removes the package');
+select test.check((select plan::text from public.whop_memberships where whop_membership_id = 'mem_a') = 'starter', 'the newer event still stands');
+select public.record_whop_payment('msg_p2', 'payment.failed', '2026-12-02 10:00+00', 'pay_2', 'mem_a', 'starter', false, 9900, 'gbp', 'subscription_cycle');
+select test.check((select status::text from public.business_access((select id from ids where slug = 'shop-a'))) = 'past_due', 'a failed payment makes the subscription past due');
+select test.check((select not can_use_ai from public.business_access((select id from ids where slug = 'shop-a'))), 'a past-due shop cannot use the AI');
+select public.record_whop_payment('msg_p3', 'payment.succeeded', '2026-12-02 12:00+00', 'pay_2', 'mem_a', 'starter', true, 9900, 'gbp', 'subscription_cycle');
+select test.check((select status::text from public.business_access((select id from ids where slug = 'shop-a'))) = 'active', 'a successful retry makes it active again');
+select test.check((select event_type from public.subscription_events where business_id = (select id from ids where slug = 'shop-a') and to_status is not null order by id desc limit 1) = 'reactivated', 'the recovery is in the history');
+select public.record_whop_membership('msg_4', 'membership.cancel_at_period_end_changed', '2026-12-03 10:00+00', 'mem_a', 'prod_starter', 'starter', 'active', null, null, now() + interval '10 days', true, null);
+select test.check((select status::text from public.business_access((select id from ids where slug = 'shop-a'))) = 'cancelled', '5. cancelling sets the subscription to cancelled');
+select test.check((select can_use_ai from public.business_access((select id from ids where slug = 'shop-a'))), 'a cancelled shop keeps access until the end of its paid period');
+update public.subscriptions set current_period_end = now() - interval '1 minute' where business_id = (select id from ids where slug = 'shop-a');
+select test.check((select status::text from public.business_access((select id from ids where slug = 'shop-a'))) = 'expired', 'a cancelled shop becomes expired when its period ends');
+select test.check((select not can_use_ai from public.business_access((select id from ids where slug = 'shop-a'))), '4. an expired shop cannot use the AI');
+select test.check(public.expire_lapsed_subscriptions() >= 1, 'the expiry job records ended periods');
+select test.check((select status::text from public.subscriptions where business_id = (select id from ids where slug = 'shop-a')) = 'expired', 'the stored status is now expired');
+select test.check((select reason from public.subscription_events where business_id = (select id from ids where slug = 'shop-a') order by id desc limit 1) = 'Paid period ended', 'the expiry is in the history');
+reset role;
+set role authenticated;
+select test.as_user('aaaaaaaa-0000-4000-8000-000000000001');
+select test.check((select count(*) from public.subscription_events where event_type in ('payment_succeeded', 'payment_failed')) = 3, 'an expired shop keeps its billing history');
+select test.check((select count(*) from public.subscriptions) = 1, 'an expired shop can still see its subscription');
 reset role;
 
+-- a future provider through apply_billing_event (shop B)
+set role service_role;
+select test.check(public.apply_billing_event('stripe', 'evt_1', 'customer.subscription.created', now(), (select id from ids where slug = 'shop-b'), 'trialing', 'growth', 'cus_1', 'sub_1', now() - interval '1 day', now() + interval '13 days', now() + interval '13 days', false, null, null, null, null) = 'applied', 'a provider trial is applied');
+select test.check(public.apply_billing_event('stripe', 'evt_1', 'customer.subscription.created', now(), (select id from ids where slug = 'shop-b'), 'trialing', 'growth', 'cus_1', 'sub_1', null, null, null, false, null, null, null, null) = 'duplicate', 'a repeated provider delivery is ignored');
+select test.check((select status::text || '/' || can_use_ai::text from public.business_access((select id from ids where slug = 'shop-b'))) = 'trialing/true', '3. a trialing shop can use the AI');
+select test.check((select trial_conversations_used from public.business_access((select id from ids where slug = 'shop-b'))) = 1, 'trial usage counts conversations since the trial began');
+select test.check(public.apply_billing_event('stripe', 'evt_2', 'invoice.paid', now(), (select id from ids where slug = 'shop-b'), 'active', 'growth', 'cus_1', 'sub_1', now(), now() + interval '30 days', null, false, 'in_1', true, 14900, 'gbp') = 'applied', 'a successful payment activates the subscription');
+select test.check((select status::text from public.business_access((select id from ids where slug = 'shop-b'))) = 'active', 'shop B is active');
+select test.check(public.apply_billing_event('stripe', 'evt_3', 'invoice.paid', now() + interval '1 second', (select id from ids where slug = 'shop-b'), 'active', 'growth', 'cus_1', 'sub_1', now() + interval '30 days', now() + interval '60 days', null, false, 'in_2', true, 14900, 'gbp') = 'applied', 'a renewal is applied');
+select test.check((select event_type from public.subscription_events where business_id = (select id from ids where slug = 'shop-b') and to_status is not null order by id desc limit 1) = 'renewed', 'the renewal is in the history');
+select test.check(public.apply_billing_event('stripe', 'evt_0', 'invoice.payment_failed', now() - interval '1 hour', (select id from ids where slug = 'shop-b'), 'past_due', 'growth', 'cus_1', 'sub_1', null, null, null, false, null, null, null, null) = 'stale', 'an older provider event cannot undo a newer one');
+select public.apply_billing_event('stripe', 'evt_4', 'invoice.payment_failed', now() + interval '2 seconds', (select id from ids where slug = 'shop-b'), 'past_due', 'growth', 'cus_1', 'sub_1', now() + interval '30 days', now() + interval '60 days', null, false, 'in_3', false, 14900, 'gbp');
+select test.check((select status::text || '/' || can_use_ai::text from public.business_access((select id from ids where slug = 'shop-b'))) = 'past_due/false', 'a failed provider payment blocks the AI');
+select public.apply_billing_event('stripe', 'evt_5', 'invoice.paid', now() + interval '3 seconds', (select id from ids where slug = 'shop-b'), 'active', 'growth', 'cus_1', 'sub_1', now() + interval '30 days', now() + interval '60 days', null, false, 'in_3', true, 14900, 'gbp');
+select test.check((select status::text from public.business_access((select id from ids where slug = 'shop-b'))) = 'active', 'paying after a failure restores access');
+select public.apply_billing_event('stripe', 'evt_6', 'customer.subscription.updated', now() + interval '4 seconds', (select id from ids where slug = 'shop-b'), 'cancelled', 'growth', 'cus_1', 'sub_1', now() + interval '30 days', now() + interval '60 days', null, true, null, null, null, null);
+select test.check((select status::text || '/' || can_use_ai::text from public.business_access((select id from ids where slug = 'shop-b'))) = 'cancelled/true', 'a provider cancellation keeps access until the period ends');
+select public.apply_billing_event('stripe', 'evt_7', 'customer.subscription.deleted', now() + interval '5 seconds', (select id from ids where slug = 'shop-b'), 'expired', 'growth', 'cus_1', 'sub_1', null, null, null, false, null, null, null, null);
+select test.check((select status::text || '/' || can_use_ai::text from public.business_access((select id from ids where slug = 'shop-b'))) = 'expired/false', 'a provider expiry ends access');
+select test.refused($$select public.apply_billing_event('paypal', 'x_1', 'paid', now(), (select id from ids where slug = 'shop-b'), 'active', 'complete', null, null, null, null, null, false, null, null, null, null)$$, 'an unsupported provider is refused');
+select test.refused($$select public.apply_billing_event('stripe', 'evt_9', 'x', now(), (select id from ids where slug = 'shop-b'), 'onboarding', null, null, null, null, null, null, false, null, null, null, null)$$, 'a provider cannot put a shop back into onboarding');
+select test.refused($$update public.subscription_events set amount_pence = 0$$, 'billing history cannot be edited, even by the server');
+select test.refused($$delete from public.subscription_events$$, 'billing history cannot be deleted');
+reset role;
+
+-- 6. Super Admin management (shop C, then B)
+set role authenticated;
+select test.as_user('adadadad-0000-4000-8000-000000000003');
+select test.refused($$select public.admin_set_trial((select id from ids where slug = 'shop-c'), 'growth', now() + interval '14 days', '')$$, 'starting a trial needs a reason');
+select test.refused($$select public.admin_set_trial((select id from ids where slug = 'shop-c'), 'growth', now() + interval '120 days', 'Long trial please')$$, 'a trial cannot run past 90 days');
+select test.refused($$select public.admin_set_trial((select id from ids where slug = 'shop-c'), 'platinum', now() + interval '14 days', 'Unknown package')$$, 'an unknown package is refused');
+select public.admin_set_trial((select id from ids where slug = 'shop-c'), 'growth', now() + interval '14 days', 'Trial for a launch partner');
+select test.check((select status::text || '/' || can_use_ai::text from public.admin_shop_billing() where business_id = (select id from ids where slug = 'shop-c')) = 'trialing/true', 'admin can start a trial');
+select public.admin_set_trial((select id from ids where slug = 'shop-c'), 'growth', now() + interval '30 days', 'Extended after their call');
+select test.check((select event_type from public.admin_subscription_history((select id from ids where slug = 'shop-c')) limit 1) = 'trial_extended', 'admin can extend a trial');
+select test.check((select array_agg(action order by id desc) from (select id, action from public.admin_audit_entries() limit 2) a) = array['subscription.trial_extended', 'subscription.trial_started'], 'trial changes are in the audit log');
+select test.check((select admin_email = 'admin@example.com' and reason = 'Extended after their call' from public.admin_subscription_history((select id from ids where slug = 'shop-c')) limit 1), 'the history records who changed it and why');
+reset role;
+update public.subscriptions set trial_end = now() - interval '1 minute', current_period_start = now() - interval '31 days' where business_id = (select id from ids where slug = 'shop-c');
+set role authenticated;
+select test.as_user('cdcdcdcd-0000-4000-8000-000000000004');
+select test.check((select status::text || '/' || can_use_ai::text from public.business_access((select id from ids where slug = 'shop-c'))) = 'expired/false', 'a trial ends on its date');
+select test.as_user('adadadad-0000-4000-8000-000000000003');
+select public.admin_activate_subscription((select id from ids where slug = 'shop-c'), 'complete', null, 'Paid by bank transfer');
+select test.check((select status::text || '/' || plan_id::text || '/' || billing_provider from public.admin_shop_billing() where business_id = (select id from ids where slug = 'shop-c')) = 'active/complete/manual', 'admin can activate a subscription by hand');
+select test.check((select action from public.admin_audit_entries() limit 1) = 'subscription.activated', 'manual activation is logged');
+select test.refused($$select public.admin_activate_subscription((select id from ids where slug = 'shop-c'), 'complete', now() - interval '1 day', 'Backdated')$$, 'an activation cannot end in the past');
+select public.admin_revoke_subscription((select id from ids where slug = 'shop-c'), 'Testing finished');
+select test.check((select status::text || '/' || can_use_ai::text from public.admin_shop_billing() where business_id = (select id from ids where slug = 'shop-c')) = 'expired/false', 'admin can end a subscription');
+select test.check((select action from public.admin_audit_entries() limit 1) = 'subscription.revoked', 'ending a subscription is logged');
+select public.admin_link_whop_membership((select id from public.admin_list_whop_memberships() where email = 'unconfirmed@example.com'), (select id from ids where slug = 'shop-c'), 'Owner confirmed it by email');
+select test.check((select status::text || '/' || plan_id::text || '/' || billing_provider from public.admin_shop_billing() where business_id = (select id from ids where slug = 'shop-c')) = 'active/growth/whop', 'linking a paid Whop membership gives the shop access');
+select test.check((select action from public.admin_audit_entries() limit 1) = 'subscription.linked', 'linking a payment is logged');
+
+select public.admin_grant_complimentary((select id from ids where slug = 'shop-b'), 'complete', null, 'Launch partner, free for a year');
+select test.check((select status::text || '/' || complimentary::text from public.admin_shop_billing() where business_id = (select id from ids where slug = 'shop-b')) = 'active/true', 'admin can grant complimentary access');
+reset role;
+set role service_role;
+select test.check(public.apply_billing_event('stripe', 'evt_8', 'customer.subscription.deleted', now() + interval '6 seconds', (select id from ids where slug = 'shop-b'), 'expired', 'growth', 'cus_1', 'sub_1', null, null, null, false, null, null, null, null) = 'skipped', 'a provider event cannot remove complimentary access');
+reset role;
+set role authenticated;
+select test.as_user('adadadad-0000-4000-8000-000000000003');
+select test.check((select can_use_ai from public.admin_shop_billing() where business_id = (select id from ids where slug = 'shop-b')), 'complimentary access stands');
+select public.admin_set_shop_suspended((select id from ids where slug = 'shop-b'), true, 'Checking a complaint');
+select test.check((select not can_use_ai from public.admin_shop_billing() where business_id = (select id from ids where slug = 'shop-b')), 'a suspended shop cannot use the AI, whatever its subscription');
+select test.check(exists (select 1 from public.admin_subscription_history((select id from ids where slug = 'shop-b')) where event_type = 'suspended' and admin_email = 'admin@example.com'), 'suspension is in the subscription history');
+select public.admin_set_shop_suspended((select id from ids where slug = 'shop-b'), false, '');
+select test.check((select can_use_ai from public.admin_shop_billing() where business_id = (select id from ids where slug = 'shop-b')), 'unsuspending restores access');
+
+-- support view of a shop's dashboard: read-only, only with an open, logged grant
+select test.check((select count(*) from public.businesses where id = (select id from ids where slug = 'shop-b')) = 0, 'admin cannot read a shop''s dashboard data without support access');
+select public.admin_open_support_access((select id from ids where slug = 'shop-b'), 'Owner asked us to check their setup');
+select test.check((select count(*) from public.businesses where id = (select id from ids where slug = 'shop-b')) = 1, 'support access shows the shop''s dashboard data');
+select test.check((select count(*) from public.conversations where business_id = (select id from ids where slug = 'shop-b')) = 1, 'support access shows the shop''s conversations');
+select test.check((select status::text from public.business_access((select id from ids where slug = 'shop-b'))) = 'active', 'support access shows the shop''s subscription');
+update public.businesses set business_name = 'Changed by support' where id = (select id from ids where slug = 'shop-b');
+select test.check((select business_name from public.businesses where id = (select id from ids where slug = 'shop-b')) = 'Shop B', 'support view is read-only');
+select test.check((select count(*) from public.businesses where id = (select id from ids where slug = 'shop-a')) = 0, 'support access to one shop does not open another');
+reset role;
+
+-- paying before creating the shop
 insert into auth.users (id, email) values ('dededede-0000-4000-8000-000000000005', 'late@example.com');
 set role authenticated;
 select test.as_user('dededede-0000-4000-8000-000000000005');
 insert into public.businesses (owner_id, slug, business_name) values ('dededede-0000-4000-8000-000000000005', 'shop-late', 'Late Shop');
-select test.check((select plan::text from public.business_plan((select id from public.businesses limit 1))) = 'starter', 'paying before creating the shop still unlocks it');
-
-select test.as_user('adadadad-0000-4000-8000-000000000003');
-select test.refused($$select public.admin_set_shop_plan((select id from public.admin_list_shops() where slug = 'shop-b'), 'growth', '')$$, 'changing a package needs a reason');
-select public.admin_set_shop_plan((select id from public.admin_list_shops() where slug = 'shop-b'), 'growth', 'Free month for a launch partner');
-select test.check((select b.plan::text from public.admin_shop_billing() b join public.admin_list_shops() s on s.id = b.business_id where s.slug = 'shop-b') = 'growth', 'admin can give a shop a package');
-select test.check((select action from public.admin_audit_entries() limit 1) = 'shop.plan_set', 'package changes are logged');
-select test.refused($$select public.admin_link_subscription((select id from public.admin_list_subscriptions() where email = 'unconfirmed@example.com'), (select id from public.admin_list_shops() where slug = 'shop-c'), '')$$, 'linking a payment needs a reason');
-select public.admin_link_subscription((select id from public.admin_list_subscriptions() where email = 'unconfirmed@example.com'), (select id from public.admin_list_shops() where slug = 'shop-c'), 'Owner confirmed it by email');
-select test.check((select business_slug from public.admin_list_subscriptions() where email = 'unconfirmed@example.com') = 'shop-c', 'admin can link an unmatched payment');
-select test.check((select action from public.admin_audit_entries() limit 1) = 'subscription.linked', 'linking a payment is logged');
-select test.as_user('bbbbbbbb-0000-4000-8000-000000000002');
-select test.check((select source from public.business_plan((select id from public.businesses limit 1))) = 'manual', 'owner B sees the package an admin gave them');
-select test.as_user('cdcdcdcd-0000-4000-8000-000000000004');
-select test.check((select plan::text from public.business_plan((select id from public.businesses limit 1))) = 'growth', 'owner C has Growth once the payment is linked');
+select test.check((select status::text || '/' || plan_id::text from public.business_access((select id from public.businesses limit 1))) = 'active/starter', 'paying before creating the shop still unlocks it');
+select test.check((select count(*) from public.subscription_events where event_type = 'payment_succeeded') = 1, 'a payment made before the shop existed joins its billing history');
 reset role;
 
 \echo 'All database security tests passed.'

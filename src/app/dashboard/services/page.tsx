@@ -1,12 +1,14 @@
 import { ServiceManager } from "@/components/dashboard/service-manager";
 import { PageHeader } from "@/components/ui/panel";
-import { requireBusiness } from "@/lib/auth/context";
+import { requireArea } from "@/lib/auth/context";
+import { AreaLocked } from "@/components/dashboard/plan-lock";
 import type { ServiceRow } from "@/lib/db/types";
 
 export const metadata = { title: "Services & prices" };
 
 export default async function ServicesPage() {
-  const { supabase, business } = await requireBusiness();
+  const { supabase, business, access, allowed } = await requireArea("services");
+  if (!allowed) return <AreaLocked title="Services & prices" status={access.status} />;
   const { data, error } = await supabase
     .from("services")
     .select("*")

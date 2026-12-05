@@ -16,11 +16,11 @@ export const dynamic = "force-dynamic";
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   if (!getSupabasePublicEnv()) redirect("/sign-in?setup=missing");
   const { user } = await requireAdmin();
-  const { business } = await getOwnerContext();
+  const { business, support } = await getOwnerContext();
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[256px_1fr]">
-      <AdminSidebar email={user.email ?? ""} hasOwnShop={business !== null} />
+      <AdminSidebar email={user.email ?? ""} hasOwnShop={business !== null && !support} />
       <main className="min-w-0 px-5 pb-20 pt-8 sm:px-8 lg:px-12 lg:pt-12">
         <div className="mx-auto max-w-6xl">{children}</div>
       </main>

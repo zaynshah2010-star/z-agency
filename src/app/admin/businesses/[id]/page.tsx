@@ -1,15 +1,17 @@
 import { ArrowLeft, CircleCheck, CircleDashed, ExternalLink, Lock } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ShopPlanForm, ShopStatusForm, SupportAccessForm } from "@/components/admin/admin-forms";
+import { ShopStatusForm, SubscriptionForm, SupportAccessForm, SupportViewButton } from "@/components/admin/admin-forms";
 import { ShopBadge } from "@/components/admin/shop-badge";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader, Panel } from "@/components/ui/panel";
-import { aiHandledPercent, AUDIT_LABELS, loadAudit, loadShops, setupGaps, shopState } from "@/lib/admin/shops";
+import { aiHandledPercent, AUDIT_LABELS, loadAudit, loadShops, loadSubscriptionHistory, setupGaps, shopState } from "@/lib/admin/shops";
 import { requireAdmin } from "@/lib/auth/admin";
 import { getAppUrl } from "@/lib/env";
-import { limitsFor, planName } from "@/lib/pricing";
-import { formatDateTime, formatRelative } from "@/lib/time";
+import { daysLeft, STATUS_LABEL, STATUS_TONE, trialAllowance } from "@/lib/billing/access";
+import { eventLabel, formatMoney, PROVIDER_LABEL } from "@/lib/billing/history";
+import { limitsFor, planName, TRIAL_LIMITS } from "@/lib/pricing";
+import { formatDate, formatDateTime, formatRelative } from "@/lib/time";
 import { isUuid } from "@/lib/utils";
 
 export const metadata = { title: "Barbershop" };
@@ -29,10 +31,11 @@ export default async function AdminBusinessPage({ params }: { params: Promise<{ 
   if (!isUuid(id)) notFound();
   const { supabase } = await requireAdmin();
 
-  const [shops, audit, expiry] = await Promise.all([
+  const [shops, audit, expiry, subHistory] = await Promise.all([
     loadShops(supabase),
     loadAudit(supabase, 200),
     supabase.rpc("admin_support_access_expiry", { p_business_id: id }),
+    loadSubscriptionHistory(supabase, id, 50),
   ]);
   const s = shops.find((x) => x.id === id);
   if (!s) notFound();
@@ -95,10 +98,16 @@ export default async function AdminBusinessPage({ params }: { params: Promise<{ 
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-8">
-          <Panel title="Customer conversations" description="Locked by default. Opening them needs a reason, lasts 30 minutes, and is logged and shown to the shop owner.">
+          <Panel
+            title="Support access"
+            description="Their dashboard and customer conversations are locked by default. Opening them needs a reason, lasts 30 minutes, is read-only, and is logged and shown to the shop owner."
+          >
             {accessUntil ? (
               <>
-                <p className="mb-4 text-[13px] text-sage">Access open until {formatDateTime(accessUntil)}. Each conversation you open is logged.</p>
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-[13px] text-sage">Access open until {formatDateTime(accessUntil)}. Each conversation you open is logged.</p>
+                  <SupportViewButton id={id} />
+                </div>
                 {conversations.length === 0 ? (
                   <p className="text-sm text-mute">This shop has no conversations yet.</p>
                 ) : (
@@ -129,6 +138,35 @@ export default async function AdminBusinessPage({ params }: { params: Promise<{ 
             )}
           </Panel>
 
+          <Panel title="Subscription history" description="Payments, status changes and admin changes, newest first. Reasons are only shown here." bodyClassName="p-0 sm:p-0">
+            {subHistory.length === 0 ? (
+              <p className="px-6 py-5 text-sm text-mute">Nothing yet.</p>
+            ) : (
+              <ul className="divide-y divide-line">
+                {subHistory.map((e) => {
+                  const money = formatMoney(e.amount_pence, e.currency);
+                  return (
+                    <li key={e.id} className="px-5 py-3.5 text-sm sm:px-6">
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <span className={e.event_type === "payment_failed" || e.event_type === "past_due" ? "font-medium text-ember" : "font-medium text-chalk"}>
+                          {eventLabel(e.event_type)}
+                          {e.plan_id && e.event_type !== "created" ? <span className="font-normal text-mute">, {planName(e.plan_id)}</span> : null}
+                          {money ? <span className="tnum ml-2 font-normal text-soft">{money}</span> : null}
+                        </span>
+                        <span className="text-xs text-mute">{formatDateTime(e.occurred_at)}</span>
+                      </div>
+                      <p className="mt-0.5 text-[13px] text-mute">
+                        {e.actor === "admin" ? e.admin_email ?? "Admin" : e.actor === "provider" ? PROVIDER_LABEL[e.billing_provider ?? ""] ?? "Payment provider" : "Automatic"}
+                        {e.from_status && e.to_status && e.from_status !== e.to_status ? `, ${STATUS_LABEL[e.from_status]} to ${STATUS_LABEL[e.to_status]}` : ""}
+                        {e.reason ? `: “${e.reason}”` : ""}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Panel>
+
           <Panel title="Admin history for this shop" bodyClassName="p-0 sm:p-0">
             {history.length === 0 ? (
               <p className="px-6 py-5 text-sm text-mute">No admin actions yet.</p>
@@ -152,23 +190,54 @@ export default async function AdminBusinessPage({ params }: { params: Promise<{ 
         </div>
 
         <aside className="space-y-8">
-          <Panel title="Package">
+          <Panel title="Subscription">
             <div className="space-y-4">
               <div>
                 <p className="flex flex-wrap items-center gap-2 text-[15px] font-medium text-chalk">
-                  {planName(s.plan)}
-                  {s.planSource === "manual" ? <Badge tone="steel">Set by admin</Badge> : null}
-                  {s.planSource === "whop" ? <Badge tone="sage">Paid on Whop</Badge> : null}
+                  {s.plan ? planName(s.plan) : "No package"}
+                  <Badge tone={STATUS_TONE[s.status]}>{STATUS_LABEL[s.status]}</Badge>
+                  {s.complimentary ? <Badge tone="steel">Complimentary</Badge> : null}
                   {s.overAllowance ? <Badge tone="ember">Over allowance</Badge> : null}
                 </p>
-                <p className="mt-1 text-[13px] leading-relaxed text-mute">
-                  {s.plan
-                    ? `${s.conversationsMonth} of ${limitsFor(s.plan).monthlyConversations.toLocaleString("en-GB")} conversations this month (fair use).`
-                    : "Not live for customers. The owner can preview their chat."}
-                  {s.subscriptionStatus && s.planSource !== "whop" ? ` Latest Whop status: ${s.subscriptionStatus.replace("_", " ")}.` : ""}
-                </p>
+                <dl className="mt-3 space-y-1.5 text-[13px]">
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-mute">Receptionist for customers</dt>
+                    <dd className={s.canUseAi ? "text-sage" : "text-soft"}>{s.canUseAi ? "On" : s.suspended ? "Off (paused)" : "Off"}</dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-mute">Billed through</dt>
+                    <dd className="text-soft">{PROVIDER_LABEL[s.provider]}</dd>
+                  </div>
+                  {s.status === "trialing" && s.trialEnd ? (
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-mute">Trial ends</dt>
+                      <dd className="text-soft">
+                        {formatDate(s.trialEnd)} ({daysLeft(new Date(s.trialEnd))} days)
+                      </dd>
+                    </div>
+                  ) : null}
+                  {s.periodEnd && s.status !== "trialing" ? (
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-mute">{s.status === "cancelled" ? "Access until" : s.provider === "whop" ? "Renews" : "Ends"}</dt>
+                      <dd className="text-soft">{formatDate(s.periodEnd)}</dd>
+                    </div>
+                  ) : null}
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-mute">Conversations this month</dt>
+                    <dd className="tnum text-soft">
+                      {s.conversationsMonth}
+                      {s.canUseAi && s.plan && s.status !== "trialing" ? ` of ${limitsFor(s.plan).monthlyConversations.toLocaleString("en-GB")}` : ""}
+                    </dd>
+                  </div>
+                  {s.status === "trialing" ? (
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-mute">Trial limit</dt>
+                      <dd className="tnum text-soft">{trialAllowance(s.plan)} new conversations</dd>
+                    </div>
+                  ) : null}
+                </dl>
               </div>
-              <ShopPlanForm id={id} current={s.planSource === "manual" ? s.plan : null} />
+              <SubscriptionForm id={id} name={s.name} plan={s.plan} trialDays={TRIAL_LIMITS.defaultDays} maxTrialDays={TRIAL_LIMITS.maxDays} />
             </div>
           </Panel>
 

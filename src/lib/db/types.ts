@@ -21,8 +21,6 @@ export interface BusinessRow {
   suspended_at: string | null;
   owner_email: string | null;
   /** Set by a Super Admin; owners can't write it. */
-  plan_override?: "starter" | "growth" | "complete" | null;
-  plan_override_at?: string | null;
   created_at: string;
   updated_at: string;
 }

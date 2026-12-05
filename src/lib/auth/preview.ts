@@ -2,10 +2,12 @@ import { getSupabasePublicEnv } from "../env";
 import { createSupabaseServerClient } from "../supabase/server";
 
 /**
- * Before a shop's package is active, only its owner (or a Super Admin) can use its chat, to test it.
- * Checked on the server from the session cookie, never from anything the page sends.
+ * Is this request from a Super Admin? Admins can test any shop's receptionist for support and testing,
+ * even before the shop's trial or subscription starts. Shop owners can't: the AI only runs for them once a
+ * trial or subscription is active. Checked on the server from the session cookie and the database's
+ * is_platform_admin(), never from anything the page sends.
  */
-export async function canPreviewShop(ownerId: string): Promise<boolean> {
+export async function requestIsPlatformAdmin(): Promise<boolean> {
   if (!getSupabasePublicEnv()) return false;
   try {
     const supabase = await createSupabaseServerClient();
@@ -13,7 +15,6 @@ export async function canPreviewShop(ownerId: string): Promise<boolean> {
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) return false;
-    if (user.id === ownerId) return true;
     const { data } = await supabase.rpc("is_platform_admin");
     return data === true;
   } catch {

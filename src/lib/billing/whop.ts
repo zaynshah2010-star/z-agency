@@ -67,8 +67,25 @@ export interface MembershipEvent {
   manageUrl: string | null;
 }
 
+/** A charge on a Zagency membership succeeding or failing (first payment, renewal or retry). */
+export interface PaymentEvent {
+  type: string;
+  occurredAt: Date;
+  paymentId: string;
+  membershipId: string;
+  productId: string;
+  plan: PlanId;
+  succeeded: boolean;
+  /** Amount charged, in pence (or the currency's minor unit). Null if Whop didn't say. */
+  amountPence: number | null;
+  currency: string | null;
+  /** For example subscription_create or subscription_cycle (a renewal). */
+  billingReason: string | null;
+}
+
 export type ParsedEvent =
   | { kind: "membership"; event: MembershipEvent }
+  | { kind: "payment"; event: PaymentEvent }
   | { kind: "ignored"; reason: string };
 
 type Obj = Record<string, unknown>;
@@ -99,17 +116,56 @@ function safeManageUrl(v: unknown): string | null {
   }
 }
 
+/** Whop amounts are decimal strings or numbers in major units ("99.00", 99), sometimes wrapped in an object. */
+export function toMinorUnits(v: unknown): number | null {
+  if (typeof v === "number" && Number.isFinite(v) && v >= 0) return Math.round(v * 100);
+  if (typeof v === "string" && /^\d{1,9}(\.\d{1,4})?$/.test(v.trim())) return Math.round(Number(v.trim()) * 100);
+  const o = obj(v);
+  return o && "amount" in o ? toMinorUnits(o.amount) : null;
+}
+
+function parsePayment(type: string, envelope: Obj, data: Obj, fallbackTime: Date): ParsedEvent {
+  const outcome = /^payment[._](succeeded|failed)$/.exec(type)?.[1];
+  if (!outcome) return { kind: "ignored", reason: `event ${type}` };
+  const paymentId = str(data.id);
+  const membershipId = str(data.membership_id) ?? str(obj(data.membership)?.id) ?? str(data.membership);
+  const productId = str(data.product_id) ?? str(obj(data.product)?.id) ?? str(data.product);
+  const plan = planForWhopProduct(productId);
+  if (!paymentId || !productId) return { kind: "ignored", reason: "missing_ids" };
+  if (!plan) return { kind: "ignored", reason: "other_product" };
+  // One-off charges that aren't part of a membership don't change a subscription.
+  if (!membershipId) return { kind: "ignored", reason: "no_membership" };
+
+  const total = data.total ?? data.final_amount ?? data.subtotal ?? data.amount;
+  const rawCurrency = str(data.currency) ?? str(obj(data.total)?.currency);
+  return {
+    kind: "payment",
+    event: {
+      type,
+      occurredAt: toDate(envelope.timestamp) ?? toDate(envelope.created_at) ?? toDate(data.paid_at) ?? toDate(data.created_at) ?? fallbackTime,
+      paymentId,
+      membershipId,
+      productId,
+      plan,
+      succeeded: outcome === "succeeded",
+      amountPence: toMinorUnits(total),
+      currency: rawCurrency && /^[a-z]{3}$/i.test(rawCurrency) ? rawCurrency.toUpperCase() : null,
+      billingReason: str(data.billing_reason)?.slice(0, 100) ?? null,
+    },
+  };
+}
+
 /**
- * Normalises a membership event from any Whop API version we've seen. Anything that isn't a
- * membership for one of the Zagency products is ignored (the same Whop account sells other things).
+ * Normalises a membership or payment event from any Whop API version we've seen. Anything that isn't for
+ * one of the Zagency products is ignored (the same Whop account sells other things).
  */
 export function parseWhopEvent(body: unknown, fallbackTime: Date): ParsedEvent {
   const envelope = obj(body);
   if (!envelope) return { kind: "ignored", reason: "not_an_object" };
   const type = str(envelope.type) ?? str(envelope.action) ?? "";
-  if (!/^membership[._]/.test(type)) return { kind: "ignored", reason: `event ${type || "unknown"}` };
-
   const data = obj(envelope.data);
+  if (/^payment[._]/.test(type)) return data ? parsePayment(type, envelope, data, fallbackTime) : { kind: "ignored", reason: "no_data" };
+  if (!/^membership[._]/.test(type)) return { kind: "ignored", reason: `event ${type || "unknown"}` };
   if (!data) return { kind: "ignored", reason: "no_data" };
 
   const membershipId = str(data.id);

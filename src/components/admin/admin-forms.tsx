@@ -1,8 +1,8 @@
 "use client";
 
-import { LockOpen, Pause, Play } from "lucide-react";
+import { LayoutDashboard, LockOpen, Pause, Play } from "lucide-react";
 import { useState } from "react";
-import { linkSubscription, openSupportAccess, setShopPlan, setShopStatus } from "@/app/admin/actions";
+import { enterSupportView, linkSubscription, manageSubscription, openSupportAccess, setShopStatus } from "@/app/admin/actions";
 import { FormStatus, SubmitButton, useActionForm } from "@/components/ui/action-form";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
@@ -65,7 +65,7 @@ export function SupportAccessForm({ id }: { id: string }) {
     <form onSubmit={onSubmit} className="space-y-3" noValidate>
       <input type="hidden" name="id" value={id} />
       <Field
-        label="Reason for opening this shop's conversations"
+        label="Reason for opening this shop's dashboard and conversations"
         htmlFor="access-reason"
         hint="For example: “Owner emailed asking why the assistant gave the wrong closing time.” Saved in the audit log and shown to the shop owner."
       >
@@ -82,45 +82,121 @@ export function SupportAccessForm({ id }: { id: string }) {
   );
 }
 
-/** Set a package by hand, with a reason for the audit log. "Whop decides" clears the manual package. */
-export function ShopPlanForm({ id, current }: { id: string; current: string | null }) {
-  const [editing, setEditing] = useState(false);
-  const { state, pending, onSubmit } = useActionForm(setShopPlan, { onSuccess: () => setEditing(false) });
+type SubscriptionOp = "trial" | "activate" | "complimentary" | "revoke";
 
-  if (!editing) {
+const OPS: Array<{ op: SubscriptionOp; label: string; hint: string }> = [
+  { op: "trial", label: "Start or change a trial", hint: "Full package until the end date, within the trial conversation limit." },
+  { op: "activate", label: "Activate", hint: "Paid outside Whop, for example by invoice. Leave the date empty for no end date." },
+  { op: "complimentary", label: "Give complimentary access", hint: "Free access. Whop updates never remove it; only an admin can." },
+  { op: "revoke", label: "End access now", hint: "The receptionist switches off. If they still pay on Whop, cancel it there too, or Whop's next update switches access back on." },
+];
+
+function isoDay(d: Date): string {
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+}
+
+/**
+ * Super Admin subscription controls for one shop. Every change needs a reason, is checked again in the
+ * database, and is written to the subscription history and the audit log.
+ */
+export function SubscriptionForm({
+  id,
+  name,
+  plan,
+  trialDays,
+  maxTrialDays,
+}: {
+  id: string;
+  name: string;
+  plan: string | null;
+  trialDays: number;
+  maxTrialDays: number;
+}) {
+  const [op, setOp] = useState<SubscriptionOp | null>(null);
+  const { state, pending, onSubmit } = useActionForm(manageSubscription, { onSuccess: () => setOp(null) });
+
+  if (!op) {
     return (
       <div className="space-y-3">
-        <Button variant="secondary" onClick={() => setEditing(true)}>
-          Change package
-        </Button>
-        <FormStatus state={state} successLabel="Package saved and logged" />
+        <div className="flex flex-wrap gap-2">
+          {OPS.map((o) => (
+            <Button key={o.op} variant={o.op === "revoke" ? "ghost" : "secondary"} size="sm" onClick={() => setOp(o.op)}>
+              {o.label}
+            </Button>
+          ))}
+        </div>
+        <FormStatus state={state} successLabel="Saved, logged and added to the history" />
       </div>
     );
   }
 
+  const meta = OPS.find((o) => o.op === op)!;
+  const today = new Date();
+  const defaultTrialEnd = isoDay(new Date(today.getTime() + trialDays * 864e5));
+  const maxDate = isoDay(new Date(today.getTime() + (op === "trial" ? maxTrialDays : 730) * 864e5));
+  const minDate = isoDay(new Date(today.getTime() + 864e5));
+
   return (
-    <form onSubmit={onSubmit} className="space-y-3 rounded-xl border border-line-strong bg-ink/40 p-4" noValidate>
+    <form
+      onSubmit={onSubmit}
+      className={op === "revoke" ? "space-y-3 rounded-xl border border-ember/40 bg-ember/[0.05] p-4" : "space-y-3 rounded-xl border border-line-strong bg-ink/40 p-4"}
+      noValidate
+    >
       <input type="hidden" name="id" value={id} />
-      <Field label="Package" htmlFor="plan-select" hint="A manual package overrides Whop until you set it back to “Whop decides”.">
-        <Select id="plan-select" name="plan" defaultValue={current ?? ""}>
-          <option value="">Whop decides (no manual package)</option>
-          <option value="starter">Starter</option>
-          <option value="growth">Growth</option>
-          <option value="complete">Complete</option>
-        </Select>
-      </Field>
-      <Field label="Reason" htmlFor="plan-reason" hint="Saved in the audit log, e.g. “Free first month for a launch partner.”">
-        <Input id="plan-reason" name="reason" maxLength={500} required />
+      <input type="hidden" name="op" value={op} />
+      <p className="text-sm font-medium text-chalk">{meta.label}</p>
+      <p className="text-[13px] leading-relaxed text-mute">{meta.hint}</p>
+      {op !== "revoke" ? (
+        <>
+          <Field label="Package" htmlFor={`sub-plan-${id}`}>
+            <Select id={`sub-plan-${id}`} name="plan" defaultValue={plan ?? "growth"}>
+              <option value="starter">Starter</option>
+              <option value="growth">Growth</option>
+              <option value="complete">Complete</option>
+            </Select>
+          </Field>
+          <Field
+            label={op === "trial" ? "Trial ends on" : "Ends on (optional)"}
+            htmlFor={`sub-until-${id}`}
+            hint={op === "trial" ? `Up to ${maxTrialDays} days from today. Ends at midnight UK time.` : "Ends at midnight UK time. Up to two years ahead."}
+          >
+            <Input
+              id={`sub-until-${id}`}
+              name="until"
+              type="date"
+              min={minDate}
+              max={maxDate}
+              defaultValue={op === "trial" ? defaultTrialEnd : ""}
+              required={op === "trial"}
+            />
+          </Field>
+        </>
+      ) : null}
+      <Field label="Reason" htmlFor={`sub-reason-${id}`} hint={`Saved in the audit log and ${name}'s subscription history (the owner doesn't see it).`}>
+        <Input id={`sub-reason-${id}`} name="reason" maxLength={500} required />
       </Field>
       <div className="flex flex-wrap items-center gap-3">
         <SubmitButton pending={pending} pendingLabel="Saving">
-          Save package
+          {op === "revoke" ? "End access" : "Save"}
         </SubmitButton>
-        <Button variant="ghost" onClick={() => setEditing(false)}>
+        <Button variant="ghost" onClick={() => setOp(null)}>
           Cancel
         </Button>
         <FormStatus state={state} />
       </div>
+    </form>
+  );
+}
+
+/** Opens the shop's own dashboard read-only, while support access is open. */
+export function SupportViewButton({ id }: { id: string }) {
+  return (
+    <form action={enterSupportView}>
+      <input type="hidden" name="id" value={id} />
+      <Button type="submit" variant="secondary" size="sm">
+        <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+        Open their dashboard (read-only)
+      </Button>
     </form>
   );
 }

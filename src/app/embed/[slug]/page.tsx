@@ -1,5 +1,6 @@
 import { ChatWidget } from "@/components/chat/chat-widget";
 import { EmbedUnavailable } from "@/components/chat/embed-unavailable";
+import { canStartConversation } from "@/lib/billing/access";
 import { loadKnowledgeBySlug } from "@/lib/knowledge/load";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { SLUG_RE } from "@/lib/utils";
@@ -13,7 +14,7 @@ export default async function EmbedPage({ params }: { params: Promise<{ slug: st
   const db = getSupabaseAdmin();
   const loaded = db && SLUG_RE.test(slug) ? await loadKnowledgeBySlug(db, slug).catch(() => null) : null;
 
-  if (!loaded || loaded.suspended || !loaded.knowledge.ai.enabled || !loaded.entitlement.limits.websiteChat) return <EmbedUnavailable />;
+  if (!loaded || loaded.suspended || !loaded.knowledge.ai.enabled || !canStartConversation(loaded.access).ok) return <EmbedUnavailable />;
   const k = loaded.knowledge;
 
   return <ChatWidget embedded slug={k.slug} shopName={k.name} welcomeMessage={k.ai.welcomeMessage} bookingUrl={k.bookingUrl} />;

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { recordWhopMembership, recordWhopPayment } from "@/lib/billing/service";
 import { fetchMemberEmail, parseWhopEvent, readWebhookHeaders, verifyWhopSignature } from "@/lib/billing/whop";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 
@@ -12,8 +13,9 @@ function reply(status: number, body: Record<string, unknown>) {
 }
 
 /**
- * Whop → Zagency. Turns a membership starting, renewing, lapsing or being cancelled into the shop's
- * package. Every delivery is signature-checked; anything unsigned is refused before it is read.
+ * Whop → Zagency. Memberships starting, changing, being cancelled or ending, and payments succeeding or
+ * failing, become the shop's subscription and billing history. Every delivery is signature-checked;
+ * anything unsigned is refused before it is read. This is the only way a payment changes a subscription.
  * Whop retries failed deliveries, so a 5xx here is safe: the event will come again.
  */
 export async function POST(request: Request) {
@@ -45,39 +47,33 @@ export async function POST(request: Request) {
   const parsed = parseWhopEvent(body, new Date(Number(headers.timestamp) * 1000));
   // Other products on the account (and other event types) are acknowledged and left alone.
   if (parsed.kind === "ignored") return reply(200, { ok: true, ignored: parsed.reason });
-  const e = parsed.event;
 
   const db = getSupabaseAdmin();
   if (!db) {
-    console.error("[whop] SUPABASE_SERVICE_ROLE_KEY is not set; cannot record membership");
+    console.error("[whop] SUPABASE_SERVICE_ROLE_KEY is not set; cannot record the event");
     return reply(503, { error: "Not configured" });
   }
+  const webhookId = headers.id!;
 
-  let email = e.email;
-  const apiKey = process.env.WHOP_API_KEY?.trim();
-  if (!email && e.memberId && apiKey) {
-    email = await fetchMemberEmail(e.memberId, apiKey).catch(() => null);
-  }
+  try {
+    if (parsed.kind === "payment") {
+      const e = parsed.event;
+      const result = await recordWhopPayment(db, webhookId, e);
+      console.info(`[whop] ${e.type} ${e.membershipId} ${e.plan}: ${result}`);
+      return reply(200, { ok: true, result });
+    }
 
-  const { data, error } = await db.rpc("record_whop_membership", {
-    p_webhook_id: headers.id,
-    p_event_type: e.type,
-    p_event_at: e.occurredAt.toISOString(),
-    p_membership_id: e.membershipId,
-    p_product_id: e.productId,
-    p_plan: e.plan,
-    p_status: e.status,
-    p_email: email,
-    p_whop_user_id: e.userId,
-    p_period_end: e.currentPeriodEnd?.toISOString() ?? null,
-    p_cancel_at_period_end: e.cancelAtPeriodEnd,
-    p_manage_url: e.manageUrl,
-  });
-  if (error) {
-    console.error("[whop] could not record membership", error.message);
+    const e = parsed.event;
+    let email = e.email;
+    const apiKey = process.env.WHOP_API_KEY?.trim();
+    if (!email && e.memberId && apiKey) {
+      email = await fetchMemberEmail(e.memberId, apiKey).catch(() => null);
+    }
+    const result = await recordWhopMembership(db, webhookId, e, email);
+    console.info(`[whop] ${e.type} ${e.membershipId} ${e.plan}/${e.status}: ${result}`);
+    return reply(200, { ok: true, result });
+  } catch (error) {
+    console.error("[whop] could not record event", error instanceof Error ? error.message : error);
     return reply(500, { error: "Could not record" });
   }
-
-  console.info(`[whop] ${e.type} ${e.membershipId} ${e.plan}/${e.status}: ${String(data)}`);
-  return reply(200, { ok: true, result: data });
 }

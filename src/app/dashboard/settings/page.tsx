@@ -1,7 +1,8 @@
 import { AiSettingsForm } from "@/components/dashboard/ai-settings-form";
 import { CopyField } from "@/components/ui/copy-button";
 import { PageHeader, Panel } from "@/components/ui/panel";
-import { getOwnerEntitlement, requireBusiness } from "@/lib/auth/context";
+import { requireArea } from "@/lib/auth/context";
+import { AreaLocked } from "@/components/dashboard/plan-lock";
 import type { AiSettingsRow } from "@/lib/db/types";
 import { getAppUrl } from "@/lib/env";
 import { formatDateTime } from "@/lib/time";
@@ -9,13 +10,14 @@ import { formatDateTime } from "@/lib/time";
 export const metadata = { title: "AI settings" };
 
 export default async function SettingsPage() {
-  const { supabase, business } = await requireBusiness();
-  const { limits } = await getOwnerEntitlement();
+  const { supabase, business, access, allowed } = await requireArea("ai_settings");
+  if (!allowed) return <AreaLocked title="AI settings" status={access.status} />;
+  const { limits } = access;
   const { data, error } = await supabase.from("ai_settings").select("*").eq("business_id", business.id).maybeSingle();
   if (error) throw new Error(error.message);
-  // When did platform support open this shop's conversations, and why? (Always visible to the owner.)
-  const { data: access } = await supabase.rpc("my_support_access_log");
-  const accessLog = (access ?? []) as Array<{ opened_at: string; expires_at: string; reason: string }>;
+  // When did platform support open this shop's dashboard, and why? (Always visible to the owner.)
+  const { data: supportLog } = await supabase.rpc("my_support_access_log");
+  const accessLog = (supportLog ?? []) as Array<{ opened_at: string; expires_at: string; reason: string }>;
 
   const settings: AiSettingsRow = (data as AiSettingsRow | null) ?? {
     business_id: business.id,
@@ -47,11 +49,11 @@ export default async function SettingsPage() {
 
         <Panel
           title="Support access"
-          description="Our support team can't read your conversations unless they open access with a reason. Every time they do, it's listed here."
+          description="Our support team can't see your dashboard or conversations unless they open read-only access with a reason. Every time they do, it's listed here."
           bodyClassName={accessLog.length ? "p-0 sm:p-0" : undefined}
         >
           {accessLog.length === 0 ? (
-            <p className="text-sm text-mute">Support has never opened your conversations.</p>
+            <p className="text-sm text-mute">Support has never opened your account.</p>
           ) : (
             <ul className="divide-y divide-line">
               {accessLog.map((a) => (

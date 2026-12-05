@@ -4,9 +4,10 @@ import { aiHandledPercent, parseReason, setupGaps, shopState } from "../src/lib/
 
 describe("Super Admin helpers", () => {
   it("works out a shop's state", () => {
-    assert.equal(shopState({ suspended: true, assistantOn: true }), "paused");
-    assert.equal(shopState({ suspended: false, assistantOn: false }), "off");
-    assert.equal(shopState({ suspended: false, assistantOn: true }), "live");
+    assert.equal(shopState({ suspended: true, assistantOn: true, canUseAi: true }), "paused");
+    assert.equal(shopState({ suspended: false, assistantOn: false, canUseAi: true }), "off");
+    assert.equal(shopState({ suspended: false, assistantOn: true, canUseAi: true }), "live");
+    assert.equal(shopState({ suspended: false, assistantOn: true, canUseAi: false }), "unpaid");
   });
 
   it("lists what a shop still needs to set up", () => {

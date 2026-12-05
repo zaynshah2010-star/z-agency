@@ -5,17 +5,21 @@ import { CopyField } from "@/components/ui/copy-button";
 import { EmptyState, PageHeader, Panel } from "@/components/ui/panel";
 import { HANDOVER_REASON_LABELS } from "@/lib/ai/types";
 import { PlanLock } from "@/components/dashboard/plan-lock";
-import { getOwnerContext, getOwnerEntitlement } from "@/lib/auth/context";
+import { getOwnerContext, getShopAccess } from "@/lib/auth/context";
+import { areaAllowed } from "@/lib/billing/access";
 import type { ConversationRow, HandoverRow } from "@/lib/db/types";
 import { getAppUrl } from "@/lib/env";
 import { hasAnyHours, normalizeOpeningHours } from "@/lib/knowledge/format";
 import { formatRelative, startOfMonthInLondon, startOfTodayInLondon } from "@/lib/time";
 
 export default async function OverviewPage() {
+  // No redirect here: without a shop, the layout shows the set-up form on this same page.
   const { supabase, business } = await getOwnerContext();
-  if (!business) return null; // the layout shows onboarding
-
-  const { plan, limits } = await getOwnerEntitlement();
+  if (!business) return null;
+  const access = await getShopAccess();
+  const { plan, limits } = access;
+  // Conversation previews only where the Conversations page itself is open.
+  const showActivity = areaAllowed(access, "conversations");
   const bid = business.id;
   const today = startOfTodayInLondon().toISOString();
   const monthStart = startOfMonthInLondon().toISOString();
@@ -74,7 +78,9 @@ export default async function OverviewPage() {
       label: limits.humanHandover ? "Add a phone number or contact for handovers" : "Add a phone number customers can call",
       href: "/dashboard/business",
     },
-    { done: totalCount > 0, label: "Send a test message from your chat page", href: `/b/${business.slug}` },
+    access.canUseAi
+      ? { done: totalCount > 0, label: "Send a test message from your chat page", href: `/b/${business.slug}` }
+      : { done: false, label: "Start your trial or choose a package", href: "/dashboard/package" },
   ];
   const remaining = checklist.filter((c) => !c.done).length;
   const chatUrl = `${getAppUrl()}/b/${business.slug}`;
@@ -115,6 +121,7 @@ export default async function OverviewPage() {
         ))}
       </div>
 
+      {showActivity ? (
       <div className="mt-8 grid gap-8 lg:grid-cols-[1.4fr_1fr]">
         <Panel
           title="Recent conversations"
@@ -188,6 +195,7 @@ export default async function OverviewPage() {
           )}
         </Panel>
       </div>
+      ) : null}
 
       <Panel title="Your chat page" description="Share this link anywhere, like your Instagram bio or Google profile." className="mt-8">
         <CopyField value={chatUrl} label="Copy link" />

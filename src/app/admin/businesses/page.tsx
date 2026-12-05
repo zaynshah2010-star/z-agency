@@ -5,6 +5,7 @@ import { inputClass } from "@/components/ui/form";
 import { EmptyState, PageHeader, Panel } from "@/components/ui/panel";
 import { loadShops, setupGaps, shopState, type ShopState } from "@/lib/admin/shops";
 import { requireAdmin } from "@/lib/auth/admin";
+import { STATUS_LABEL } from "@/lib/billing/access";
 import { planName } from "@/lib/pricing";
 import { formatRelative } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -105,6 +106,7 @@ export default async function AdminBusinessesPage({ searchParams }: { searchPara
                     <span className={cn("text-sm", s.plan ? "text-soft" : "text-mute")}>
                       <span className="text-mute lg:hidden">Package: </span>
                       {s.plan ? planName(s.plan) : "None"}
+                      {s.plan ? <span className="ml-1.5 text-mute">{STATUS_LABEL[s.status].toLowerCase()}</span> : null}
                       {s.overAllowance ? <span className="ml-1.5 text-ember">over</span> : null}
                     </span>
                     <span className="tnum text-sm text-soft lg:text-right">

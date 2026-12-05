@@ -6,12 +6,7 @@ import { getOwnerContext } from "./context";
  * Is the signed-in user a Super Admin? Answered by the database (public.is_platform_admin), never by
  * anything the browser sends.
  */
-export const isPlatformAdmin = cache(async (): Promise<boolean> => {
-  const { supabase, user } = await getOwnerContext();
-  if (!user) return false;
-  const { data, error } = await supabase.rpc("is_platform_admin");
-  return !error && data === true;
-});
+export const isPlatformAdmin = cache(async (): Promise<boolean> => (await getOwnerContext()).isAdmin);
 
 /**
  * Guard for every Super Admin page and action. A barbershop account gets a plain 404, so the panel's

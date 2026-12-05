@@ -191,6 +191,19 @@ export const NO_PLAN_LIMITS: PlanLimits = {
  * Whop product id → package. Payments for any other product (for example ZAXCEL) are ignored.
  * Find the ids in Whop → Products → the product's URL (prod_…).
  */
+/**
+ * Trials, whether a Super Admin starts one or a payment provider does. A trial includes everything in its
+ * package, up to this many new customer conversations. The database refuses trials longer than 90 days.
+ */
+export const TRIAL_LIMITS = {
+  /** Length Super Admin suggests for a new trial. */
+  defaultDays: 14,
+  /** Longest trial Super Admin can set. */
+  maxDays: 90,
+  /** New customer conversations allowed during a trial (or the package's monthly allowance, if lower). */
+  maxConversations: 100,
+} as const;
+
 export const WHOP_PRODUCT_IDS: Record<PlanId, string> = {
   starter: "prod_gobCkz2wRURoC",
   growth: "prod_ouWkNuHB9sMOb",

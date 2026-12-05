@@ -65,21 +65,24 @@ export default async function PaymentsPage() {
   return (
     <>
       <PageHeader
-        title="Payments"
-        description="Zagency memberships from Whop. Each one is matched to a shop by the owner's confirmed email; link any that didn't match."
+        title="Whop payments"
+        description="Zagency memberships from Whop. Each one is matched to a shop by the owner's confirmed email; link any that didn't match. Linking one sets that shop's subscription from it."
       />
 
       <Panel
         title="Whop webhook"
         description={
           webhookReady
-            ? "The signing secret is set, so this site accepts signed membership events from Whop."
+            ? "The signing secret is set, so this site accepts signed membership and payment events from Whop."
             : "Not set up yet: add WHOP_WEBHOOK_SECRET to your environment variables, then redeploy."
         }
         actions={webhookReady ? <Badge tone="sage">Secret set</Badge> : <Badge tone="brass">Needs setup</Badge>}
         className="mb-8"
       >
-        <p className="mb-2 text-[13px] font-medium text-soft">Endpoint URL to paste into Whop → Developer → Webhooks</p>
+        <p className="mb-2 text-[13px] font-medium text-soft">
+          Endpoint URL to paste into Whop → Developer → Webhooks. Events: membership activated, deactivated and cancel-at-period-end changed,
+          payment succeeded and payment failed.
+        </p>
         <CopyField value={`${getAppUrl()}/api/webhooks/whop`} label="Copy URL" />
       </Panel>
 

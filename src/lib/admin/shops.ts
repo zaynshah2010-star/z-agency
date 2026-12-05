@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { SUBSCRIPTION_STATUSES, type BillingProvider, type SubscriptionStatus } from "../billing/access";
 import { limitsFor, PLANS, type PlanId } from "../pricing";
 
 /** One row per barbershop for Super Admin: details and usage counts, never message content. */
@@ -22,20 +23,28 @@ export interface ShopSummary {
   escalated30d: number;
   openHandovers: number;
   lastActivity: string | null;
-  /** Package in force, and whether it came from Whop or was set by an admin. */
+  /** The subscription's package (kept after it ends, so you can see what they had). */
   plan: PlanId | null;
-  planSource: "whop" | "manual" | null;
-  /** Latest Whop membership status for the shop, even if it no longer gives access. */
-  subscriptionStatus: string | null;
+  /** Status in force now, with any ended trial or period applied. */
+  status: SubscriptionStatus;
+  provider: BillingProvider;
+  complimentary: boolean;
+  /** The receptionist can answer customers (decided by the database). */
+  canUseAi: boolean;
+  trialEnd: string | null;
+  periodStart: string | null;
+  periodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  subscriptionUpdatedAt: string | null;
   conversationsMonth: number;
   overAllowance: boolean;
 }
 
 export type ShopState = "live" | "off" | "paused" | "unpaid";
 
-export function shopState(s: Pick<ShopSummary, "suspended" | "assistantOn"> & { plan?: PlanId | null }): ShopState {
+export function shopState(s: Pick<ShopSummary, "suspended" | "assistantOn" | "canUseAi">): ShopState {
   if (s.suspended) return "paused";
-  if (s.plan === null) return "unpaid";
+  if (!s.canUseAi) return "unpaid";
   return s.assistantOn ? "live" : "off";
 }
 
@@ -83,11 +92,20 @@ const n = (v: number | string | null | undefined) => Number(v ?? 0) || 0;
 
 type BillingRow = {
   business_id: string;
-  plan: string | null;
-  source: string | null;
-  subscription_status: string | null;
+  plan_id: string | null;
+  status: string | null;
+  billing_provider: string | null;
+  complimentary: boolean | null;
+  can_use_ai: boolean | null;
+  trial_end: string | null;
+  current_period_start: string | null;
+  current_period_end: string | null;
+  cancel_at_period_end: boolean | null;
+  updated_at: string | null;
   conversations_month: number | string;
 };
+
+const PROVIDERS: BillingProvider[] = ["none", "manual", "whop", "stripe"];
 
 const PLAN_IDS = PLANS.map((p) => p.id);
 
@@ -95,12 +113,13 @@ const PLAN_IDS = PLANS.map((p) => p.id);
 export async function loadShops(supabase: SupabaseClient): Promise<ShopSummary[]> {
   const [shops, billing] = await Promise.all([supabase.rpc("admin_list_shops"), supabase.rpc("admin_shop_billing")]);
   if (shops.error) throw new Error(`Could not load barbershops: ${shops.error.message}`);
-  if (billing.error) throw new Error(`Could not load packages: ${billing.error.message}`);
+  if (billing.error) throw new Error(`Could not load subscriptions: ${billing.error.message}`);
   const byShop = new Map(((billing.data ?? []) as BillingRow[]).map((b) => [b.business_id, b]));
   return ((shops.data ?? []) as Row[]).map((r) => {
     const b = byShop.get(r.id);
-    const plan = PLAN_IDS.includes(b?.plan as PlanId) ? (b!.plan as PlanId) : null;
+    const plan = PLAN_IDS.includes(b?.plan_id as PlanId) ? (b!.plan_id as PlanId) : null;
     const month = n(b?.conversations_month);
+    const canUseAi = b?.can_use_ai === true;
     return {
       id: r.id,
       name: r.business_name,
@@ -122,10 +141,17 @@ export async function loadShops(supabase: SupabaseClient): Promise<ShopSummary[]
       openHandovers: n(r.open_handovers),
       lastActivity: r.last_activity,
       plan,
-      planSource: plan && (b?.source === "whop" || b?.source === "manual") ? b.source : null,
-      subscriptionStatus: b?.subscription_status ?? null,
+      status: SUBSCRIPTION_STATUSES.includes(b?.status as SubscriptionStatus) ? (b!.status as SubscriptionStatus) : "onboarding",
+      provider: PROVIDERS.includes(b?.billing_provider as BillingProvider) ? (b!.billing_provider as BillingProvider) : "none",
+      complimentary: b?.complimentary === true,
+      canUseAi,
+      trialEnd: b?.trial_end ?? null,
+      periodStart: b?.current_period_start ?? null,
+      periodEnd: b?.current_period_end ?? null,
+      cancelAtPeriodEnd: b?.cancel_at_period_end === true,
+      subscriptionUpdatedAt: b?.updated_at ?? null,
       conversationsMonth: month,
-      overAllowance: isOverAllowance(plan, month),
+      overAllowance: isOverAllowance(canUseAi ? plan : null, month),
     };
   });
 }
@@ -139,7 +165,35 @@ export const AUDIT_LABELS: Record<string, string> = {
   "shop.plan_cleared": "Removed a manual package",
   "subscription.linked": "Linked a payment to a shop",
   "subscription.unlinked": "Unlinked a payment",
+  "subscription.activated": "Activated a subscription",
+  "subscription.complimentary_granted": "Gave complimentary access",
+  "subscription.trial_started": "Started a trial",
+  "subscription.trial_extended": "Changed a trial",
+  "subscription.revoked": "Ended a subscription",
 };
+
+export interface SubscriptionEvent {
+  id: number;
+  occurred_at: string;
+  event_type: string;
+  from_status: SubscriptionStatus | null;
+  to_status: SubscriptionStatus | null;
+  plan_id: PlanId | null;
+  amount_pence: number | null;
+  currency: string | null;
+  billing_provider: string | null;
+  period_end: string | null;
+  actor: "system" | "provider" | "admin";
+  admin_email: string | null;
+  reason: string | null;
+}
+
+/** A shop's subscription and billing history, through a function that refuses non-admins. */
+export async function loadSubscriptionHistory(supabase: SupabaseClient, businessId: string, limit = 100): Promise<SubscriptionEvent[]> {
+  const { data, error } = await supabase.rpc("admin_subscription_history", { p_business_id: businessId, p_limit: limit });
+  if (error) throw new Error(`Could not load the subscription history: ${error.message}`);
+  return (data ?? []) as SubscriptionEvent[];
+}
 
 export interface SubscriptionSummary {
   id: string;
@@ -157,10 +211,11 @@ export interface SubscriptionSummary {
   updated_at: string;
 }
 
+/** Whop membership statuses that mean someone is paying (or trialling) right now. */
 export const ACCESS_STATUSES = ["active", "trialing", "past_due"];
 
 export async function loadSubscriptions(supabase: SupabaseClient, limit = 200): Promise<SubscriptionSummary[]> {
-  const { data, error } = await supabase.rpc("admin_list_subscriptions", { p_limit: limit });
+  const { data, error } = await supabase.rpc("admin_list_whop_memberships", { p_limit: limit });
   if (error) throw new Error(`Could not load payments: ${error.message}`);
   return (data ?? []) as SubscriptionSummary[];
 }

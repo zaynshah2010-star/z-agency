@@ -1,12 +1,12 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { Wordmark } from "@/components/brand";
 import { OnboardingForm } from "@/components/dashboard/onboarding-form";
 import { Sidebar } from "@/components/dashboard/sidebar";
-import { isPlatformAdmin } from "@/lib/auth/admin";
-import { getOwnerContext, getOwnerEntitlement } from "@/lib/auth/context";
-import { BRAND } from "@/lib/brand";
+import { DevBypassBanner, SubscriptionBanner, SupportBanner } from "@/components/dashboard/subscription-banner";
+import { getOwnerContext, getShopAccess } from "@/lib/auth/context";
+import { lockedHrefs, STATUS_LABEL } from "@/lib/billing/access";
+import { devBypassEnabled } from "@/lib/billing/dev-bypass";
 import { getAppUrl, getSupabasePublicEnv } from "@/lib/env";
 import { planName } from "@/lib/pricing";
 
@@ -18,12 +18,12 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   if (!getSupabasePublicEnv()) redirect("/sign-in?setup=missing");
 
   // The proxy already guards this route; check again here so the page never renders without a session.
-  const { supabase, user, business } = await getOwnerContext();
+  const { supabase, user, business, isAdmin, support } = await getOwnerContext();
   if (!user) redirect("/sign-in");
 
-  const isAdmin = await isPlatformAdmin();
-  // Admins without a shop of their own go straight to the admin panel.
-  if (!business && isAdmin) redirect("/admin");
+  // Admins without a shop of their own go straight to the admin panel (in development they can make a
+  // test shop instead).
+  if (!business && isAdmin && !devBypassEnabled()) redirect("/admin");
 
   if (!business) {
     return (
@@ -42,8 +42,8 @@ export default async function DashboardLayout({ children }: { children: ReactNod
     );
   }
 
-  const entitlement = await getOwnerEntitlement();
-  const { limits } = entitlement;
+  const access = await getShopAccess();
+  const { limits } = access;
   let openHandovers = 0;
   if (limits.enquiryManagement) {
     const { count } = await supabase
@@ -53,6 +53,9 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       .neq("status", "resolved");
     openHandovers = count ?? 0;
   }
+  const planLabel = access.plan
+    ? `${planName(access.plan)}${access.status === "active" ? " package" : `: ${STATUS_LABEL[access.status].toLowerCase()}`}`
+    : "No package yet";
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[256px_1fr]">
@@ -62,32 +65,15 @@ export default async function DashboardLayout({ children }: { children: ReactNod
         openHandovers={openHandovers}
         email={user.email ?? ""}
         isAdmin={isAdmin}
-        planLabel={entitlement.plan ? `${planName(entitlement.plan)} package` : "No package yet"}
+        planLabel={planLabel}
         handoversIncluded={limits.enquiryManagement}
+        locked={lockedHrefs(access)}
       />
       <main className="min-w-0 px-5 pb-20 pt-8 sm:px-8 lg:px-12 lg:pt-12">
         <div className="mx-auto max-w-5xl">
-          {business.suspended ? (
-            <div role="alert" className="mb-8 rounded-2xl border border-ember/40 bg-ember/[0.07] px-5 py-4 text-sm leading-relaxed text-soft">
-              <p className="font-medium text-chalk">Your assistant is paused</p>
-              <p className="mt-1">
-                {BRAND.name} has paused this account, so your chat page and website chat are offline. You can still edit your details.
-                Get in touch with us to switch it back on.
-              </p>
-            </div>
-          ) : !limits.websiteChat ? (
-            <div role="status" className="mb-8 flex flex-col gap-3 rounded-2xl border border-brass/35 bg-brass/[0.06] px-5 py-4 text-sm leading-relaxed text-soft sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="font-medium text-chalk">Your receptionist isn't live yet</p>
-                <p className="mt-1">
-                  Set everything up and test it from your chat page. Customers can use it once your package is active.
-                </p>
-              </div>
-              <Link href="/dashboard/package" className="inline-flex h-10 shrink-0 items-center justify-center rounded-[10px] bg-brass px-4 text-sm font-medium text-ink transition-colors hover:bg-brass-hi">
-                Choose a package
-              </Link>
-            </div>
-          ) : null}
+          {support ? <SupportBanner shopName={business.business_name} /> : null}
+          {access.devBypass ? <DevBypassBanner /> : null}
+          <SubscriptionBanner access={access} support={support} />
           {children}
         </div>
       </main>

@@ -1,9 +1,21 @@
 import { Lock } from "lucide-react";
 import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/panel";
+import type { SubscriptionStatus } from "@/lib/billing/access";
 
 /** Shown in place of a feature the shop's package doesn't include. */
-export function PlanLock({ title, children, compact = false }: { title: string; children: ReactNode; compact?: boolean }) {
+export function PlanLock({
+  title,
+  children,
+  compact = false,
+  action = "See packages",
+}: {
+  title: string;
+  children: ReactNode;
+  compact?: boolean;
+  action?: string;
+}) {
   return (
     <div className={compact ? "px-5 py-6 sm:px-6" : "rounded-2xl border border-line bg-charcoal px-6 py-12 text-center"}>
       <div className={compact ? "flex items-start gap-3" : ""}>
@@ -14,10 +26,41 @@ export function PlanLock({ title, children, compact = false }: { title: string; 
           <p className={compact ? "text-sm font-medium text-chalk" : "type-display text-[20px] text-chalk"}>{title}</p>
           <p className={compact ? "mt-1 text-[13px] leading-relaxed text-mute" : "mx-auto mt-2 max-w-md text-sm leading-relaxed text-mute"}>{children}</p>
           <ButtonLink href="/dashboard/package" variant="secondary" size={compact ? "sm" : "md"} className={compact ? "mt-3" : "mt-6"}>
-            See packages
+            {action}
           </ButtonLink>
         </div>
       </div>
     </div>
+  );
+}
+
+const AREA_LOCK_COPY: Record<SubscriptionStatus, { title: string; body: string }> = {
+  onboarding: {
+    title: "Opens when your receptionist goes live",
+    body: "This part of the dashboard starts working once your trial or subscription is active.",
+  },
+  past_due: {
+    title: "Paused until your payment goes through",
+    body: "Your last payment didn't go through, so this is paused. Nothing has been deleted: it all comes back as soon as the payment is made.",
+  },
+  expired: {
+    title: "Paused while your subscription is ended",
+    body: "Your subscription has ended, so this is paused. Nothing has been deleted: it all comes back when you subscribe again.",
+  },
+  trialing: { title: "Not available", body: "This isn't part of your trial." },
+  active: { title: "Not available", body: "This isn't part of your package." },
+  cancelled: { title: "Not available", body: "This isn't part of your package." },
+};
+
+/** A whole dashboard page the shop's subscription status doesn't open (checked on the server). */
+export function AreaLocked({ title, description, status }: { title: string; description?: string; status: SubscriptionStatus }) {
+  const copy = AREA_LOCK_COPY[status];
+  return (
+    <>
+      <PageHeader title={title} description={description} />
+      <PlanLock title={copy.title} action="Go to Package">
+        {copy.body}
+      </PlanLock>
+    </>
   );
 }

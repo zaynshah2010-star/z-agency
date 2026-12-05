@@ -2,8 +2,9 @@ import { MessagesSquare } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState, PageHeader, Panel } from "@/components/ui/panel";
-import { getOwnerEntitlement, requireBusiness } from "@/lib/auth/context";
-import { historyCutoff } from "@/lib/billing/entitlement";
+import { requireArea } from "@/lib/auth/context";
+import { AreaLocked } from "@/components/dashboard/plan-lock";
+import { historyCutoff } from "@/lib/billing/access";
 import type { ConversationRow } from "@/lib/db/types";
 import { formatRelative } from "@/lib/time";
 
@@ -13,11 +14,12 @@ const CHANNEL_LABEL = { web: "Website", whatsapp: "WhatsApp", phone: "Phone" } a
 const PAGE_SIZE = 50;
 
 export default async function ConversationsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
-  const { supabase, business } = await requireBusiness();
+  const { supabase, business, access, allowed } = await requireArea("conversations");
+  if (!allowed) return <AreaLocked title="Conversations" status={access.status} />;
   const page = Math.max(1, Number((await searchParams).page) || 1);
   const from = (page - 1) * PAGE_SIZE;
 
-  const { limits } = await getOwnerEntitlement();
+  const { limits } = access;
   const cutoff = historyCutoff(limits);
 
   let query = supabase

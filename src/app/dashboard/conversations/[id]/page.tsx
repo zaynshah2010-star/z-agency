@@ -5,9 +5,9 @@ import { HandoverStatusForm } from "@/components/dashboard/handover-status-form"
 import { HandoverStatusBadge } from "@/components/ui/badge";
 import { Panel } from "@/components/ui/panel";
 import { HANDOVER_REASON_LABELS } from "@/lib/ai/types";
-import { PlanLock } from "@/components/dashboard/plan-lock";
-import { getOwnerEntitlement, requireBusiness } from "@/lib/auth/context";
-import { historyCutoff } from "@/lib/billing/entitlement";
+import { requireArea } from "@/lib/auth/context";
+import { AreaLocked, PlanLock } from "@/components/dashboard/plan-lock";
+import { historyCutoff } from "@/lib/billing/access";
 import type { ConversationRow, HandoverRow, MessageRow } from "@/lib/db/types";
 import { formatDateTime } from "@/lib/time";
 import { cn, isUuid } from "@/lib/utils";
@@ -29,7 +29,8 @@ function ContactLink({ value }: { value: string }) {
 export default async function ConversationPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!isUuid(id)) notFound();
-  const { supabase, business } = await requireBusiness();
+  const { supabase, business, access, allowed } = await requireArea("conversations");
+  if (!allowed) return <AreaLocked title="Conversation" status={access.status} />;
 
   const [convo, messages, handovers] = await Promise.all([
     supabase.from("conversations").select("*").eq("id", id).eq("business_id", business.id).maybeSingle(),
@@ -41,7 +42,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
   if (!convo.data) notFound();
 
   const c = convo.data as ConversationRow;
-  const { limits } = await getOwnerEntitlement();
+  const { limits } = access;
   const cutoff = historyCutoff(limits);
   if (cutoff && new Date(c.last_message_at) < cutoff) {
     return (

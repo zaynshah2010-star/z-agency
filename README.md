@@ -89,7 +89,7 @@ npm run test:db # 87 database security checks on a local Postgres (never your re
 npm run eval    # sends the 20 scenarios to the real Groq model (needs GROQ_API_KEY)
 ```
 
-`npm run test:db` runs every migration on a throwaway local database and then tries to break in: a barbershop account reading another shop, making itself admin, giving itself a package, faking a Whop payment, calling the admin functions, editing the audit log, and so on. It needs `psql` and a local Postgres; set `PGHOST`, `PGPORT` and `PGUSER` if yours isn't the default.
+`npm run test:db` runs every migration on a throwaway local database and then tries to break in: a barbershop account reading another shop, making itself admin, upgrading its own subscription, faking a Whop payment or provider event, reading another shop's billing history, calling the admin functions, editing the audit log, and so on. It needs `psql` and a local Postgres; set `PGHOST`, `PGPORT` and `PGUSER` if yours isn't the default.
 
 `tests/scenarios.test.ts` covers the 20 customer scenarios from the brief. The model is scripted, sometimes deliberately misbehaving, to prove that:
 
@@ -169,7 +169,7 @@ The limits sit next to the prices in `src/lib/pricing.ts` (`PLAN_LIMITS`) and ar
 
 | | No package | Starter | Growth | Complete |
 |---|---|---|---|---|
-| Customers can use the chat page and website chat | Owner preview only | Yes | Yes | Yes |
+| Customers can use the chat page and website chat | No | Yes | Yes | Yes |
 | Human handover (handover records, contact form, Slack/Discord alerts) | No | No: the assistant gives customers the shop's phone or email | Yes | Yes |
 | Handover inbox (New / In progress / Resolved) | No | No | Yes | Yes |
 | Reporting (handled by AI, waiting for you) | No | No | Yes | Yes |
@@ -179,41 +179,72 @@ The limits sit next to the prices in `src/lib/pricing.ts` (`PLAN_LIMITS`) and ar
 
 The fair-use allowance never cuts customers off. Shops that go over are flagged in Super Admin so you can apply additional usage charges. Change any number in `PLAN_LIMITS`.
 
+### Subscriptions and access
+
+Every shop has one row in `subscriptions`. Its status decides what the shop can do, everywhere: the chat API, the public chat page, the website widget, the dashboard and the database.
+
+| Status | Receptionist for customers | Dashboard |
+|---|---|---|
+| `onboarding` (new shop) | Off. Owners can't run the AI before a trial or subscription. | Overview, business info, services, FAQs, AI settings, Package |
+| `trialing` | On, with its package's features, up to `TRIAL_LIMITS.maxConversations` new conversations | Everything in the package |
+| `active` | On, with its package's features | Everything in the package |
+| `past_due` (a payment failed) | Off | Overview, business info, Package (billing, subscription, billing history) |
+| `cancelled` | On until the end of the paid period, then `expired` | Everything until the period ends |
+| `expired` | Off | Overview, business info, Package (billing, subscription, billing history) |
+
+A paused (suspended) shop is off whatever its status. Super Admins can test any shop's receptionist.
+
+How it's enforced:
+
+- **The database decides.** `business_access(shop)` returns the status in force (an ended trial or cancelled period counts as expired straight away, with no scheduled job needed) and whether the AI may run. It runs with the caller's own permissions, so an owner only ever sees their own shop. The server reads it on every chat request and dashboard page; nothing in the browser decides.
+- **Nobody but payment webhooks and Super Admins can change a subscription.** Owners have read access to their own row and history and no write access at all. Payment providers go through service-role-only functions called by signature-checked webhook routes. Super Admins go through `admin_*` functions that check the role inside Postgres and write the audit log.
+- **History is kept.** `subscription_events` records payments and every status change (who or what made it, and why for admin changes). It's append-only and survives the shop being deleted. Owners see theirs, without admin reasons, on the Package page.
+- Trial limits are in `pricing.ts` (`TRIAL_LIMITS`) next to the prices. An hourly `pg_cron` job (`expire_lapsed_subscriptions`) writes ended trials and periods into the history; access doesn't wait for it.
+
 ### Whop payments
 
-Paying on Whop switches the shop's package on automatically:
+Paying on Whop switches the subscription on automatically:
 
-1. Whop sends a signed webhook to `/api/webhooks/whop` when a membership starts, renews, fails a payment, is cancelled or ends.
-2. The server checks the signature with `WHOP_WEBHOOK_SECRET`, ignores anything that isn't a Zagency product (so ZAXCEL sales are untouched), and records the membership with `record_whop_membership()`. Repeated and out-of-order deliveries are handled.
-3. The membership is matched to the shop whose owner has the same **confirmed** email. If someone pays before creating their shop, it's matched when they create it.
-4. Payments that can't be matched (a different email) wait in **Super Admin → Payments**, where you link them to a shop. Linking is logged.
+1. Whop sends a signed webhook to `/api/webhooks/whop` when a membership starts, changes, is cancelled or ends, and when a payment succeeds or fails.
+2. The server checks the signature with `WHOP_WEBHOOK_SECRET`, ignores anything that isn't a Zagency product (so ZAXCEL sales are untouched), and records it with `record_whop_membership()` or `record_whop_payment()`. Repeated and out-of-order deliveries are handled.
+3. The membership is matched to the shop whose owner has the same **confirmed** email. If someone pays before creating their shop, it's matched (with its payment history) when they create it.
+4. Payments that can't be matched (a different email) wait in **Super Admin → Whop payments**, where you link them to a shop. Linking is logged.
 
-Active, trialing and past-due memberships give access (past due while Whop retries the card). Cancelled and expired ones don't. A Super Admin can also set a package by hand on any shop, for a free trial or a test shop; that overrides Whop and is logged.
+Whop's membership status maps to the subscription: active → `active`, trialing → `trialing`, past due → `past_due`, cancel at period end → `cancelled`, ended → `expired`. A failed payment makes it `past_due` straight away; a paid retry makes it `active` again. Complimentary access given by a Super Admin is never overwritten by Whop.
 
 **Set it up after deploying:**
 
-1. Whop → your Zy-flow business → **Developer** → **Webhooks** → **Create webhook**. URL: `https://YOUR-DOMAIN/api/webhooks/whop`. Events: `membership.activated` and `membership.updated` (and `membership.deactivated` if it's listed).
-2. Copy the webhook's secret (starts with `ws_`) into Vercel as `WHOP_WEBHOOK_SECRET`, then redeploy. **Super Admin → Payments** shows whether it's set and the exact URL to paste.
+1. Whop → your Zy-flow business → **Developer** → **Webhooks** → **Create webhook**. URL: `https://YOUR-DOMAIN/api/webhooks/whop`. Events: `membership.activated`, `membership.deactivated`, `membership.cancel_at_period_end_changed` (or `membership.updated`), `payment.succeeded` and `payment.failed`.
+2. Copy the webhook's secret (starts with `ws_`) into Vercel as `WHOP_WEBHOOK_SECRET`, then redeploy. **Super Admin → Whop payments** shows whether it's set and the exact URL to paste.
 3. On each Zagency product, set **Checkout redirect** to `https://YOUR-DOMAIN/sign-up`, so buyers land on sign-up after paying.
 4. Keep **Confirm email** switched on in Supabase (Authentication → Sign In / Providers → Email). Payments only match confirmed emails, so nobody can claim someone else's payment by signing up with their address.
 
 If Whop ever sends memberships without an email, add `WHOP_API_KEY` (with `member:basic:read` and `member:email:read`) and the server looks the email up.
 
+### Another payment provider (for example Stripe)
+
+Not integrated yet. The parts that are ready: `apply_billing_event()` in the database (deduplicates deliveries, ignores older events, records payments, keeps complimentary access) and `applyBillingEvent()` in `src/lib/billing/service.ts`, both tested. Still to build: server-created checkout sessions that carry the shop's id, a webhook route that verifies the provider's signature, and an adapter that turns its events into a `BillingEvent`.
+
+### Development access
+
+Set `ZAGENCY_DEV_BYPASS=true` to let a Super Admin use every feature without a subscription while testing. It only works when `VERCEL_ENV` is `preview` or `development`, or, off Vercel, when `NODE_ENV` is `development` (`next dev`). It's ignored in production even if set, never changes a subscription, and shows a banner while it's on.
+
 ## Super Admin
 
 What admins can do:
 
-- See every barbershop: owner email, status (live, no package, assistant off, paused), package and where it came from, this month's usage against the allowance, setup gaps, chats in the last 30 days, the share handled by AI, open handovers and last activity.
-- Set a shop's package by hand (a reason is required), and match Whop payments to shops under **Payments**.
+- See every barbershop: owner email, status (live, not live, assistant off, paused), subscription, this month's usage against the allowance, setup gaps, chats in the last 30 days, the share handled by AI, open handovers and last activity.
+- **Subscriptions:** every shop's status, package, how it's billed and its dates. On a shop's page: start or change a trial, activate (for example when paid by invoice), give complimentary access, end access, and read its full subscription and billing history. Each needs a reason and is logged.
+- Match Whop payments to shops under **Whop payments**.
 - Pause a shop (a reason is required) and reactivate it. A paused shop's chat page and website chat go offline at once, and the owner sees a notice in their dashboard.
-- Open a shop's customer conversations for support, and only with a written reason. Access lasts 30 minutes and covers that one shop.
+- Open a shop for support, only with a written reason. Access lasts 30 minutes and covers that one shop: its customer conversations, and a read-only view of its whole dashboard (**Open their dashboard**). The database only shows the shop while access is open, and never allows changes from it.
 - Read the audit log.
 
 How it's protected:
 
 - **Separate role.** Admins are listed in `platform_admins`, which only the database owner can write to.
 - **Checked twice.** Every admin page and action calls `requireAdmin()` on the server, and a barbershop account gets a plain 404, so the panel's existence isn't revealed. Every admin query then goes through an `admin_*` database function that checks the role again inside Postgres. Changing a URL or calling the API directly gets nothing.
-- **Audit log.** Pausing, reactivating, changing a package, linking a payment, opening conversation access and reading a conversation are written to `admin_audit_log` in the same transaction as the action. The log is append-only: updates, deletes and truncates are refused, even by the database owner.
+- **Audit log.** Pausing, reactivating, every subscription change, linking a payment, opening support access and reading a conversation are written to `admin_audit_log` in the same transaction as the action. The log is append-only: updates, deletes and truncates are refused, even by the database owner.
 - **Conversations locked by default.** Admins see counts, never content, until they open support access. Shop owners see every time that happened, and the reason, under **AI settings → Support access**.
 
 Recommended before launch: turn on two-factor authentication for admin accounts in Supabase (Authentication → Multi-Factor).
@@ -226,13 +257,13 @@ Recommended before launch: turn on two-factor authentication for admin accounts 
 - Rate limits per visitor and shop, in memory and in Postgres, so they hold across Vercel instances. Visitor IPs are hashed with `RATE_LIMIT_SALT`, never stored.
 - Request size, message length (1,000 characters), history (12 messages) and per-conversation (200 messages) limits.
 - Alert webhooks are allow-listed to Slack, Discord, Zapier and Make, so the server can't be pointed at internal addresses.
-- The Whop webhook rejects anything without a valid signature, anything older than five minutes, and bodies over 256 KB. Only the service role can record a membership; owners can't write packages or payments, and can only see their own shop's package.
+- The Whop webhook rejects anything without a valid signature, anything older than five minutes, and bodies over 256 KB. Only the service role can record a membership or payment; owners can't write subscriptions, payments or history, and can only see their own shop's.
 - Error messages shown to customers never include internal details. Server logs never include customer message text.
 - Only `/embed/*` can be framed by other sites.
 
 ## Status
 
-**Works once keys are added:** sign up, sign in, sign out, protected dashboard, shop setup, editing business info, opening times, policies, human contact and team, services and prices, FAQs, AI settings (on/off, welcome message, tone, instructions), conversations, handovers with New / In progress / Resolved, overview figures from real data, public chat page, website embed, handover alerts via webhook, rate limiting, fallbacks, package limits, the Package page, and Whop payments switching packages on and off.
+**Works once keys are added:** sign up, sign in, sign out, protected dashboard, shop setup, editing business info, opening times, policies, human contact and team, services and prices, FAQs, AI settings (on/off, welcome message, tone, instructions), conversations, handovers with New / In progress / Resolved, overview figures from real data, public chat page, website embed, handover alerts via webhook, rate limiting, fallbacks, package limits, subscriptions (trials, active, past due, cancelled, expired) with billing history on the Package page, Super Admin subscription management and read-only support view, and Whop payments switching subscriptions on and off.
 
 **Website:** the homepage has a live demo (the real receptionist answering for The Groom Room, a labelled fictional shop; `/api/demo-chat`, nothing saved, rate limited per visitor and per day), "Available now" and "Coming soon" labels, WhatsApp and phone waitlists that save to **Super Admin → Demos and waitlists**, a privacy page at `/privacy`, and a testimonials section that stays hidden until you add real quotes to `src/lib/testimonials.ts`.
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarCheck, CreditCard, LayoutDashboard, LogOut, Menu, ScrollText, Store, X } from "lucide-react";
+import { BadgeCheck, CalendarCheck, CreditCard, LayoutDashboard, LogOut, Menu, ScrollText, Store, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -11,7 +11,8 @@ import { cn } from "@/lib/utils";
 const NAV = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
   { href: "/admin/businesses", label: "Barbershops", icon: Store },
-  { href: "/admin/payments", label: "Payments", icon: CreditCard },
+  { href: "/admin/subscriptions", label: "Subscriptions", icon: BadgeCheck },
+  { href: "/admin/payments", label: "Whop payments", icon: CreditCard },
   { href: "/admin/demo-requests", label: "Demos and waitlists", icon: CalendarCheck },
   { href: "/admin/audit", label: "Audit log", icon: ScrollText },
 ];

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { loadEntitlement } from "@/lib/billing/entitlement";
+import { loadAccess } from "@/lib/billing/access";
 import { LIMITS } from "@/lib/config";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
@@ -41,7 +41,7 @@ export async function POST(request: Request) {
     const businessId = (business as { id: string }).id;
 
     // Human handover is part of Growth and Complete.
-    if (!(await loadEntitlement(db, businessId)).limits.humanHandover) return fail(403, "This shop takes messages by phone or email.");
+    if (!(await loadAccess(db, businessId)).limits.humanHandover) return fail(403, "This shop takes messages by phone or email.");
 
     // The conversation must belong to this shop.
     const { data: convo, error: cErr } = await db

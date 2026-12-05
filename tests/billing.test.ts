@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import { handleCustomerMessage, type ReceptionistDeps } from "../src/lib/ai/receptionist";
 import { applyGuards } from "../src/lib/ai/guards";
 import { parseWhopEvent, signWhopPayload, toDate, verifyWhopSignature } from "../src/lib/billing/whop";
-import { historyCutoff, toEntitlement } from "../src/lib/billing/entitlement";
+import { historyCutoff, toAccess } from "../src/lib/billing/access";
 import { COMPARISON, limitsFor, PLAN_LIMITS, PLANS, planForWhopProduct, WHOP_PRODUCT_IDS, type PlanId } from "../src/lib/pricing";
 import { SHOP } from "./fixtures";
 import { json, MemoryStore, ScriptedLlm } from "./helpers";
@@ -162,10 +162,11 @@ describe("package limits", () => {
     assert.equal(planForWhopProduct(null), null);
   });
 
-  it("turn database rows into entitlements safely", () => {
-    assert.equal(toEntitlement({ plan: "growth", source: "whop" }).limits.humanHandover, true);
-    assert.equal(toEntitlement({ plan: "nonsense", source: "whop" }).plan, null);
-    assert.equal(toEntitlement(null).limits.websiteChat, false);
+  it("turn database rows into access safely", () => {
+    assert.equal(toAccess({ plan_id: "growth", status: "active", can_use_ai: true }).limits.humanHandover, true);
+    assert.equal(toAccess({ plan_id: "nonsense", status: "active", can_use_ai: true }).plan, null);
+    assert.equal(toAccess({ plan_id: "nonsense", status: "active", can_use_ai: true }).canUseAi, false);
+    assert.equal(toAccess(null).limits.websiteChat, false);
     const now = new Date("2026-12-31T12:00:00Z");
     assert.equal(historyCutoff(PLAN_LIMITS.growth, now), null);
     assert.equal(historyCutoff(PLAN_LIMITS.starter, now)?.toISOString(), "2026-12-01T12:00:00.000Z");

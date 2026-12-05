@@ -9,7 +9,9 @@ import { getAppUrl } from "@/lib/env";
 import { WebhookNotifier } from "@/lib/handover/notify";
 import { loadKnowledgeBySlug, type LoadedBusiness } from "@/lib/knowledge/load";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
-import { canPreviewShop } from "@/lib/auth/preview";
+import { requestIsPlatformAdmin } from "@/lib/auth/preview";
+import { canStartConversation } from "@/lib/billing/access";
+import { PLAN_LIMITS } from "@/lib/pricing";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { validateChatRequest } from "@/lib/validation/chat";
 
@@ -52,13 +54,24 @@ export async function POST(request: Request) {
   }
   if (!loaded) return fail(404, "We couldn't find this shop's assistant.");
   if (loaded.suspended) return fail(404, "This assistant isn't available right now. Please contact the shop directly.");
-  const { knowledge, webhookUrl, entitlement } = loaded;
+  const { knowledge, webhookUrl, access } = loaded;
 
-  // No active package: only the owner (or a Super Admin) can try it out.
-  if (!entitlement.limits.websiteChat && !(await canPreviewShop(loaded.ownerId))) {
-    return fail(404, "This assistant isn't switched on yet. Please contact the shop directly.");
+  // The AI only runs for a shop with an active subscription or trial (decided by the database in
+  // business_access). A Super Admin can test any shop, with every feature, for support and testing.
+  let limits = access.limits;
+  if (!access.canUseAi) {
+    if (!(await requestIsPlatformAdmin())) {
+      return fail(404, "This assistant isn't switched on yet. Please contact the shop directly.");
+    }
+    limits = PLAN_LIMITS[access.plan ?? "complete"];
+  } else if (!conversationId) {
+    // A trial includes a set number of new conversations.
+    const start = canStartConversation(access);
+    if (!start.ok && !(await requestIsPlatformAdmin())) {
+      return fail(403, "This assistant isn't available right now. Please contact the shop directly.", buildFallbackReply(knowledge, "service_unavailable"));
+    }
   }
-  const canHandOver = entitlement.limits.humanHandover;
+  const canHandOver = limits.humanHandover;
 
   try {
     const result = await handleCustomerMessage(

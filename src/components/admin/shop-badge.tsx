@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import type { ShopState } from "@/lib/admin/shops";
 
-const LABEL: Record<ShopState, string> = { live: "Live", off: "Assistant off", paused: "Paused", unpaid: "No package" };
+const LABEL: Record<ShopState, string> = { live: "Live", off: "Assistant off", paused: "Paused", unpaid: "Not live" };
 const TONE = { live: "sage", off: "mute", paused: "ember", unpaid: "brass" } as const;
 
 export function ShopBadge({ state }: { state: ShopState }) {
