@@ -69,7 +69,58 @@ export async function signUp(_prev: AuthState, fd: FormData): Promise<AuthState>
   }
   // Email confirmation off: signed in immediately.
   if (data.session) redirect("/dashboard");
-  return { ok: true, at: Date.now(), message: "Check your inbox for a confirmation link, then sign in." };
+  // Supabase answers the same way for an email that already has an account (and sends nothing), so the
+  // message covers both without revealing which emails are registered.
+  return {
+    ok: true,
+    at: Date.now(),
+    message: "Check your inbox for a confirmation link, then sign in. Nothing arriving after a few minutes? This email may already have an account: sign in, or reset your password.",
+  };
+}
+
+/** Always gives the same answer, so the form can't be used to find out which emails have accounts. */
+export async function requestPasswordReset(_prev: AuthState, fd: FormData): Promise<AuthState> {
+  const email = String(fd.get("email") ?? "").trim().toLowerCase();
+  if (!EMAIL_RE.test(email)) return failure("Enter a valid email address.");
+
+  const { supabase, error: configError } = await client();
+  if (!supabase) return failure(configError!);
+
+  const origin = (await headers()).get("origin") ?? getAppUrl();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${origin}/auth/callback?next=/reset-password`,
+  });
+  if (error?.status === 429) return failure("Too many emails sent recently. Wait a few minutes and try again.");
+  if (error) console.error("[auth] password reset email failed", error.code ?? error.status);
+  return {
+    ok: true,
+    at: Date.now(),
+    message: "If there's an account for that email, a link to choose a new password is on its way. Open it in this browser. It works once and expires after an hour.",
+  };
+}
+
+/** Sets a new password for the signed-in user (the reset link signs them in first). */
+export async function updatePassword(_prev: AuthState, fd: FormData): Promise<AuthState> {
+  const password = String(fd.get("password") ?? "");
+  const confirm = String(fd.get("confirm") ?? "");
+  if (password.length < 8) return failure("Use a password of at least 8 characters.");
+  if (password !== confirm) return failure("The two passwords don't match.");
+
+  const { supabase, error: configError } = await client();
+  if (!supabase) return failure(configError!);
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return failure("Your reset link has expired. Request a new one.");
+
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    if (error.code === "weak_password") return failure("Choose a stronger password.");
+    if (error.code === "same_password") return failure("Choose a password you haven't used for this account.");
+    return failure("Couldn't save your new password. Request a new reset link and try again.");
+  }
+  redirect("/dashboard");
 }
 
 export async function signOut(): Promise<void> {
