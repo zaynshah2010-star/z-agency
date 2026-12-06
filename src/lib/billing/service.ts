@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PlanId } from "../pricing";
 import type { SubscriptionStatus } from "./access";
-import type { MembershipEvent, PaymentEvent } from "./whop";
+import type { AdjustmentEvent, MembershipEvent, PaymentEvent } from "./whop";
 
 /*
  * Subscription service layer: the only code that changes a subscription, and only after a payment
@@ -118,5 +118,23 @@ export async function recordWhopMembership(db: SupabaseClient, webhookId: string
 export async function recordWhopPayment(db: SupabaseClient, webhookId: string, e: PaymentEvent): Promise<string> {
   const { data, error } = await db.rpc("record_whop_payment", whopPaymentArgs(webhookId, e));
   if (error) throw new Error(`Could not record Whop payment: ${error.message}`);
+  return String(data);
+}
+
+/** A Whop refund or dispute, added to the billing history of the shop that made the payment. */
+export async function recordWhopAdjustment(db: SupabaseClient, webhookId: string, e: AdjustmentEvent): Promise<string> {
+  const { data, error } = await db.rpc("record_whop_adjustment", {
+    p_webhook_id: webhookId,
+    p_event_type: e.type,
+    p_event_at: e.occurredAt.toISOString(),
+    p_kind: e.kind,
+    p_object_id: e.id,
+    p_status: e.status,
+    p_payment_id: e.paymentId,
+    p_membership_id: e.membershipId,
+    p_amount_pence: e.amountPence,
+    p_currency: e.currency,
+  });
+  if (error) throw new Error(`Could not record Whop ${e.kind}: ${error.message}`);
   return String(data);
 }

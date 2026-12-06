@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { recordWhopMembership, recordWhopPayment } from "@/lib/billing/service";
+import { recordWhopAdjustment, recordWhopMembership, recordWhopPayment } from "@/lib/billing/service";
 import { fetchMemberEmail, parseWhopEvent, readWebhookHeaders, verifyWhopSignature } from "@/lib/billing/whop";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 
@@ -56,6 +56,12 @@ export async function POST(request: Request) {
   const webhookId = headers.id!;
 
   try {
+    if (parsed.kind === "adjustment") {
+      const e = parsed.event;
+      const result = await recordWhopAdjustment(db, webhookId, e);
+      console.info(`[whop] ${e.type} ${e.id} ${e.status ?? ""}: ${result}`);
+      return reply(200, { ok: true, result });
+    }
     if (parsed.kind === "payment") {
       const e = parsed.event;
       const result = await recordWhopPayment(db, webhookId, e);

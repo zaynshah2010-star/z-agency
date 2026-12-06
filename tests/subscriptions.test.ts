@@ -197,6 +197,26 @@ describe("Whop payment events", () => {
   });
 });
 
+describe("Whop refunds and disputes", () => {
+  const fallback = new Date("2026-12-03T12:00:00Z");
+  it("reads a refund with its payment", () => {
+    const r = parseWhopEvent({ type: "refund.created", data: { id: "re_1", status: "pending", amount: 99, currency: "gbp", payment: { id: "pay_1" } } }, fallback);
+    assert.equal(r.kind, "adjustment");
+    if (r.kind !== "adjustment") return;
+    assert.equal(r.event.kind, "refund");
+    assert.equal(r.event.paymentId, "pay_1");
+    assert.equal(r.event.amountPence, 9900);
+    assert.equal(r.event.currency, "GBP");
+  });
+  it("reads a dispute", () => {
+    const r = parseWhopEvent({ type: "dispute.updated", data: { id: "dp_1", status: "won", payment_id: "pay_2", amount: "149.00" } }, fallback);
+    assert.equal(r.kind === "adjustment" && r.event.kind, "dispute");
+  });
+  it("ignores ones it can't link to a payment", () => {
+    assert.equal(parseWhopEvent({ type: "refund.created", data: { id: "re_2" } }, fallback).kind, "ignored");
+  });
+});
+
 describe("subscription service layer", () => {
   it("passes a normalised provider event to the database unchanged", () => {
     const e: BillingEvent = {

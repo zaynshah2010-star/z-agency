@@ -349,4 +349,19 @@ select test.check((select status::text || '/' || plan_id::text from public.busin
 select test.check((select count(*) from public.subscription_events where event_type = 'payment_succeeded') = 1, 'a payment made before the shop existed joins its billing history');
 reset role;
 
+
+-- refunds and disputes (shop A's payment pay_1)
+set role service_role;
+select test.check(public.record_whop_adjustment('msg_r1', 'refund.created', now(), 'refund', 're_1', 'pending', 'pay_1', null, 9900, 'gbp') = 'applied', 'a refund is matched to the shop through its payment');
+select test.check(public.record_whop_adjustment('msg_r1', 'refund.created', now(), 'refund', 're_1', 'pending', 'pay_1', null, 9900, 'gbp') = 'duplicate', 'a repeated refund delivery is ignored');
+select public.record_whop_adjustment('msg_r2', 'refund.updated', now(), 'refund', 're_1', 'succeeded', 'pay_1', null, 9900, 'gbp');
+select public.record_whop_adjustment('msg_d1', 'dispute.created', now(), 'dispute', 'dp_1', 'needs_response', 'pay_2', null, 9900, 'gbp');
+reset role;
+set role authenticated;
+select test.as_user('aaaaaaaa-0000-4000-8000-000000000001');
+select test.check((select count(*) from public.subscription_events where event_type = 'refunded') = 2, 'owner sees each refund update in their billing history');
+select test.check((select count(*) from public.subscription_events where event_type = 'disputed') = 1, 'owner sees disputes in their billing history');
+select test.refused($$select public.record_whop_adjustment('x', 'refund.created', now(), 'refund', 're_x', 'succeeded', 'pay_1', null, 9900, 'gbp')$$, 'owner cannot fake a refund');
+reset role;
+
 \echo 'All database security tests passed.'

@@ -21,6 +21,8 @@ export const EVENT_LABELS: Record<string, string> = {
   suspended: "Account paused",
   unsuspended: "Account reactivated",
   provider_update_skipped: "Provider update not applied",
+  refunded: "Refund",
+  disputed: "Payment disputed",
 };
 
 export function eventLabel(type: string): string {

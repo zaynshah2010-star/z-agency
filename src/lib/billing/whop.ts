@@ -83,9 +83,23 @@ export interface PaymentEvent {
   billingReason: string | null;
 }
 
+/** A refund or dispute on a payment. Recorded in billing history; doesn't change access by itself. */
+export interface AdjustmentEvent {
+  type: string;
+  occurredAt: Date;
+  kind: "refund" | "dispute";
+  id: string;
+  status: string | null;
+  paymentId: string | null;
+  membershipId: string | null;
+  amountPence: number | null;
+  currency: string | null;
+}
+
 export type ParsedEvent =
   | { kind: "membership"; event: MembershipEvent }
   | { kind: "payment"; event: PaymentEvent }
+  | { kind: "adjustment"; event: AdjustmentEvent }
   | { kind: "ignored"; reason: string };
 
 type Obj = Record<string, unknown>;
@@ -122,6 +136,32 @@ export function toMinorUnits(v: unknown): number | null {
   if (typeof v === "string" && /^\d{1,9}(\.\d{1,4})?$/.test(v.trim())) return Math.round(Number(v.trim()) * 100);
   const o = obj(v);
   return o && "amount" in o ? toMinorUnits(o.amount) : null;
+}
+
+function parseAdjustment(type: string, envelope: Obj, data: Obj, fallbackTime: Date): ParsedEvent {
+  const kind = /^refund[._]/.test(type) ? "refund" : "dispute";
+  const id = str(data.id);
+  if (!id) return { kind: "ignored", reason: "missing_ids" };
+  const payment = obj(data.payment);
+  const paymentId = str(data.payment_id) ?? str(payment?.id) ?? str(data.payment);
+  const membershipId = str(data.membership_id) ?? str(obj(data.membership)?.id) ?? str(obj(payment?.membership)?.id) ?? str(payment?.membership_id);
+  // Only payments we know about (Zagency products) can be matched; the database ignores the rest.
+  if (!paymentId && !membershipId) return { kind: "ignored", reason: "no_payment" };
+  const rawCurrency = str(data.currency) ?? str(payment?.currency);
+  return {
+    kind: "adjustment",
+    event: {
+      type,
+      occurredAt: toDate(envelope.timestamp) ?? toDate(envelope.created_at) ?? toDate(data.updated_at) ?? toDate(data.created_at) ?? fallbackTime,
+      kind,
+      id,
+      status: str(data.status)?.slice(0, 60) ?? null,
+      paymentId,
+      membershipId,
+      amountPence: toMinorUnits(data.amount ?? data.total),
+      currency: rawCurrency && /^[a-z]{3}$/i.test(rawCurrency) ? rawCurrency.toUpperCase() : null,
+    },
+  };
 }
 
 function parsePayment(type: string, envelope: Obj, data: Obj, fallbackTime: Date): ParsedEvent {
@@ -165,6 +205,9 @@ export function parseWhopEvent(body: unknown, fallbackTime: Date): ParsedEvent {
   const type = str(envelope.type) ?? str(envelope.action) ?? "";
   const data = obj(envelope.data);
   if (/^payment[._]/.test(type)) return data ? parsePayment(type, envelope, data, fallbackTime) : { kind: "ignored", reason: "no_data" };
+  if (/^(refund|dispute)[._](created|updated)$/.test(type)) {
+    return data ? parseAdjustment(type, envelope, data, fallbackTime) : { kind: "ignored", reason: "no_data" };
+  }
   if (!/^membership[._]/.test(type)) return { kind: "ignored", reason: `event ${type || "unknown"}` };
   if (!data) return { kind: "ignored", reason: "no_data" };
 
