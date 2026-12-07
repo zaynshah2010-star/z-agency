@@ -64,8 +64,17 @@ export function toKnowledge(
 }
 
 /** Load one shop's knowledge by its public slug. Every query is scoped to that business only. */
-export async function loadKnowledgeBySlug(db: SupabaseClient, slug: string): Promise<LoadedBusiness | null> {
-  const { data: business, error } = await db.from("businesses").select("*").eq("slug", slug).maybeSingle();
+export function loadKnowledgeBySlug(db: SupabaseClient, slug: string): Promise<LoadedBusiness | null> {
+  return loadKnowledgeWhere(db, "slug", slug);
+}
+
+/** The shop a WhatsApp number (Meta phone number ID) is linked to, if any. */
+export function loadKnowledgeByWhatsAppNumber(db: SupabaseClient, phoneNumberId: string): Promise<LoadedBusiness | null> {
+  return loadKnowledgeWhere(db, "whatsapp_phone_number_id", phoneNumberId);
+}
+
+async function loadKnowledgeWhere(db: SupabaseClient, column: "slug" | "whatsapp_phone_number_id", value: string): Promise<LoadedBusiness | null> {
+  const { data: business, error } = await db.from("businesses").select("*").eq(column, value).maybeSingle();
   if (error) throw new StoreUnavailableError(error.message);
   if (!business) return null;
   const b = business as BusinessRow;

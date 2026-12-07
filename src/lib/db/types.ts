@@ -19,6 +19,8 @@ export interface BusinessRow {
   human_contact_email: string | null;
   suspended: boolean;
   suspended_at: string | null;
+  /** Meta phone number ID of the shop's WhatsApp number, linked by a Super Admin. */
+  whatsapp_phone_number_id?: string | null;
   owner_email: string | null;
   /** Set by a Super Admin; owners can't write it. */
   created_at: string;

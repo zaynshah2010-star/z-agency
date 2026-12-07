@@ -170,6 +170,8 @@ export const AUDIT_LABELS: Record<string, string> = {
   "subscription.trial_started": "Started a trial",
   "subscription.trial_extended": "Changed a trial",
   "subscription.revoked": "Ended a subscription",
+  "shop.whatsapp_linked": "Linked a WhatsApp number",
+  "shop.whatsapp_unlinked": "Unlinked a WhatsApp number",
 };
 
 export interface SubscriptionEvent {

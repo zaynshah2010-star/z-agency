@@ -221,6 +221,16 @@ Whop's membership status maps to the subscription: active → `active`, trialing
 
 If Whop ever sends memberships without an email, add `WHOP_API_KEY` (with `member:basic:read` and `member:email:read`) and the server looks the email up.
 
+### WhatsApp (testing)
+
+Customers message a shop's WhatsApp number and get the same receptionist, with the same rules, as on the website. Conversations and handovers show in the dashboard marked WhatsApp.
+
+1. In Vercel, add `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` (any long random string) and, while testing, `WHATSAPP_PILOT=true`. Redeploy.
+2. In the Meta app: **WhatsApp → Configuration → Webhook → Edit**. Callback URL `https://YOUR-DOMAIN/api/webhooks/whatsapp`, verify token the same value as `WHATSAPP_VERIFY_TOKEN`. Then subscribe to the **messages** field.
+3. In Super Admin, open the shop and paste its **Phone number ID** (Meta → API Setup) under **WhatsApp**. Linking is logged; owners can't change it.
+
+Every webhook must be signed with the app secret. Each message is answered once, even if Meta delivers it twice. Only shops with an active subscription or trial get answers; the package must include WhatsApp unless `WHATSAPP_PILOT=true`. To launch it in the packages, set `whatsapp: true` for Growth and Complete in `PLAN_LIMITS`, change the "coming soon" items in `pricing.ts`, and remove `WHATSAPP_PILOT`.
+
 ### Another payment provider (for example Stripe)
 
 Not integrated yet. The parts that are ready: `apply_billing_event()` in the database (deduplicates deliveries, ignores older events, records payments, keeps complimentary access) and `applyBillingEvent()` in `src/lib/billing/service.ts`, both tested. Still to build: server-created checkout sessions that carry the shop's id, a webhook route that verifies the provider's signature, and an adapter that turns its events into a `BillingEvent`.

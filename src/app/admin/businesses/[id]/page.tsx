@@ -1,7 +1,7 @@
 import { ArrowLeft, CircleCheck, CircleDashed, ExternalLink, Lock } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ShopStatusForm, SubscriptionForm, SupportAccessForm, SupportViewButton } from "@/components/admin/admin-forms";
+import { ShopStatusForm, SubscriptionForm, SupportAccessForm, SupportViewButton, WhatsAppNumberForm } from "@/components/admin/admin-forms";
 import { ShopBadge } from "@/components/admin/shop-badge";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader, Panel } from "@/components/ui/panel";
@@ -31,12 +31,14 @@ export default async function AdminBusinessPage({ params }: { params: Promise<{ 
   if (!isUuid(id)) notFound();
   const { supabase } = await requireAdmin();
 
-  const [shops, audit, expiry, subHistory] = await Promise.all([
+  const [shops, audit, expiry, subHistory, whatsapp] = await Promise.all([
     loadShops(supabase),
     loadAudit(supabase, 200),
     supabase.rpc("admin_support_access_expiry", { p_business_id: id }),
     loadSubscriptionHistory(supabase, id, 50),
+    supabase.rpc("admin_whatsapp_number", { p_business_id: id }),
   ]);
+  const whatsappNumberId = typeof whatsapp.data === "string" ? whatsapp.data : null;
   const s = shops.find((x) => x.id === id);
   if (!s) notFound();
 
@@ -239,6 +241,17 @@ export default async function AdminBusinessPage({ params }: { params: Promise<{ 
               </div>
               <SubscriptionForm id={id} name={s.name} plan={s.plan} trialDays={TRIAL_LIMITS.defaultDays} maxTrialDays={TRIAL_LIMITS.maxDays} />
             </div>
+          </Panel>
+
+          <Panel
+            title="WhatsApp"
+            description={
+              whatsappNumberId
+                ? "Linked. Customers who message this number get the shop's receptionist."
+                : "Not linked. Paste the Phone number ID of the shop's WhatsApp number from Meta."
+            }
+          >
+            <WhatsAppNumberForm id={id} current={whatsappNumberId} />
           </Panel>
 
           <Panel title="Account">

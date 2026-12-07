@@ -2,7 +2,7 @@
 
 import { LayoutDashboard, LockOpen, Pause, Play } from "lucide-react";
 import { useState } from "react";
-import { enterSupportView, linkSubscription, manageSubscription, openSupportAccess, setShopStatus } from "@/app/admin/actions";
+import { enterSupportView, linkSubscription, manageSubscription, openSupportAccess, setShopStatus, setWhatsAppNumber } from "@/app/admin/actions";
 import { FormStatus, SubmitButton, useActionForm } from "@/components/ui/action-form";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
@@ -250,6 +250,28 @@ export function LinkSubscriptionForm({
           Cancel
         </Button>
         <FormStatus state={state} />
+      </div>
+    </form>
+  );
+}
+
+/** Link the shop to its WhatsApp number (the Phone number ID from Meta), or unlink it. */
+export function WhatsAppNumberForm({ id, current }: { id: string; current: string | null }) {
+  const { state, pending, onSubmit } = useActionForm(setWhatsAppNumber);
+  return (
+    <form onSubmit={onSubmit} className="space-y-3" noValidate>
+      <input type="hidden" name="id" value={id} />
+      <Field label="Phone number ID" htmlFor={`wa-${id}`} hint="From Meta: WhatsApp → API Setup. Leave empty to unlink.">
+        <Input id={`wa-${id}`} name="phone_number_id" defaultValue={current ?? ""} inputMode="numeric" maxLength={40} />
+      </Field>
+      <Field label="Reason" htmlFor={`wa-reason-${id}`}>
+        <Input id={`wa-reason-${id}`} name="reason" maxLength={500} required />
+      </Field>
+      <div className="flex flex-wrap items-center gap-3">
+        <SubmitButton pending={pending} pendingLabel="Saving" size="sm">
+          Save
+        </SubmitButton>
+        <FormStatus state={state} successLabel="Saved and logged" />
       </div>
     </form>
   );

@@ -364,4 +364,20 @@ select test.check((select count(*) from public.subscription_events where event_t
 select test.refused($$select public.record_whop_adjustment('x', 'refund.created', now(), 'refund', 're_x', 'succeeded', 'pay_1', null, 9900, 'gbp')$$, 'owner cannot fake a refund');
 reset role;
 
+
+-- WhatsApp
+set role authenticated;
+select test.as_user('aaaaaaaa-0000-4000-8000-000000000001');
+select test.refused($$update public.businesses set whatsapp_phone_number_id = '123456789' where slug = 'shop-a'$$, 'owner cannot link a WhatsApp number themselves');
+select test.refused($$select public.admin_set_whatsapp_number((select id from ids where slug = 'shop-a'), '123456789', 'my own number')$$, 'owner cannot use the admin WhatsApp function');
+select test.refused($$select * from public.whatsapp_inbound$$, 'owner cannot read WhatsApp deliveries');
+select test.refused($$select public.admin_whatsapp_number((select id from ids where slug = 'shop-a'))$$, 'owner cannot use the admin WhatsApp lookup');
+select test.as_user('adadadad-0000-4000-8000-000000000003');
+select test.refused($$select public.admin_set_whatsapp_number((select id from ids where slug = 'shop-a'), 'abc', 'Testing it')$$, 'a WhatsApp phone number ID must be digits');
+select public.admin_set_whatsapp_number((select id from ids where slug = 'shop-a'), '1284366514770205', 'Meta test number');
+select test.refused($$select public.admin_set_whatsapp_number((select id from ids where slug = 'shop-b'), '1284366514770205', 'Same number again')$$, 'one WhatsApp number can only belong to one shop');
+select test.check((select action from public.admin_audit_entries() limit 1) = 'shop.whatsapp_linked', 'linking a WhatsApp number is logged');
+select test.check(public.admin_whatsapp_number((select id from ids where slug = 'shop-a')) = '1284366514770205', 'admin sees the linked WhatsApp number');
+reset role;
+
 \echo 'All database security tests passed.'

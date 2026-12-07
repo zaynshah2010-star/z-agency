@@ -110,6 +110,21 @@ export async function manageSubscription(_prev: ActionState, fd: FormData): Prom
   return success();
 }
 
+/** Link a shop to its WhatsApp number (Meta phone number ID), or unlink it with an empty value. */
+export async function setWhatsAppNumber(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const { supabase } = await requireAdmin();
+  const id = fd.get("id");
+  if (!isUuid(id)) return failure("Unknown shop.");
+  const r = parseReason(fd.get("reason"), 5);
+  if (!r.ok) return failure(r.error);
+  const raw = String(fd.get("phone_number_id") ?? "").replace(/\s+/g, "");
+  if (raw && !/^[0-9]{5,30}$/.test(raw)) return failure("Paste the Phone number ID from Meta's API Setup page (digits only).");
+  const { error } = await supabase.rpc("admin_set_whatsapp_number", { p_business_id: id, p_phone_number_id: raw || null, p_reason: r.value });
+  if (error) return failure(dbMessage(error));
+  revalidatePath("/admin", "layout");
+  return success();
+}
+
 /**
  * Open a shop's dashboard read-only. Needs support access already open (reason, 30 minutes, logged and shown
  * to the owner). The cookie only selects the shop; the database decides what the admin can read.
