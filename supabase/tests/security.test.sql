@@ -380,4 +380,18 @@ select test.check((select action from public.admin_audit_entries() limit 1) = 's
 select test.check(public.admin_whatsapp_number((select id from ids where slug = 'shop-a')) = '1284366514770205', 'admin sees the linked WhatsApp number');
 reset role;
 
+
+-- Phone
+set role authenticated;
+select test.as_user('aaaaaaaa-0000-4000-8000-000000000001');
+select test.refused($$update public.businesses set voice_phone_number = '+17372508034' where slug = 'shop-a'$$, 'owner cannot link a phone number themselves');
+select test.refused($$select public.admin_set_voice_number((select id from ids where slug = 'shop-a'), '+17372508034', 'my number')$$, 'owner cannot use the admin phone function');
+select test.as_user('adadadad-0000-4000-8000-000000000003');
+select test.refused($$select public.admin_set_voice_number((select id from ids where slug = 'shop-a'), '07700 900123', 'Testing it')$$, 'a phone number must be in international format');
+select public.admin_set_voice_number((select id from ids where slug = 'shop-a'), '+1 (737) 250-8034', 'Twilio trial number');
+select test.check(public.admin_voice_number((select id from ids where slug = 'shop-a')) = '+17372508034', 'the number is stored in E.164 form');
+select test.refused($$select public.admin_set_voice_number((select id from ids where slug = 'shop-b'), '+17372508034', 'Same number again')$$, 'one phone number can only belong to one shop');
+select test.check((select action from public.admin_audit_entries() limit 1) = 'shop.phone_linked', 'linking a phone number is logged');
+reset role;
+
 \echo 'All database security tests passed.'

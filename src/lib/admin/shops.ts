@@ -172,6 +172,8 @@ export const AUDIT_LABELS: Record<string, string> = {
   "subscription.revoked": "Ended a subscription",
   "shop.whatsapp_linked": "Linked a WhatsApp number",
   "shop.whatsapp_unlinked": "Unlinked a WhatsApp number",
+  "shop.phone_linked": "Linked a phone number",
+  "shop.phone_unlinked": "Unlinked a phone number",
 };
 
 export interface SubscriptionEvent {

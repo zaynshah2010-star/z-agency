@@ -1,7 +1,7 @@
 import { ArrowLeft, CircleCheck, CircleDashed, ExternalLink, Lock } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ShopStatusForm, SubscriptionForm, SupportAccessForm, SupportViewButton, WhatsAppNumberForm } from "@/components/admin/admin-forms";
+import { ShopStatusForm, SubscriptionForm, SupportAccessForm, SupportViewButton, VoiceNumberForm, WhatsAppNumberForm } from "@/components/admin/admin-forms";
 import { ShopBadge } from "@/components/admin/shop-badge";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader, Panel } from "@/components/ui/panel";
@@ -31,13 +31,15 @@ export default async function AdminBusinessPage({ params }: { params: Promise<{ 
   if (!isUuid(id)) notFound();
   const { supabase } = await requireAdmin();
 
-  const [shops, audit, expiry, subHistory, whatsapp] = await Promise.all([
+  const [shops, audit, expiry, subHistory, whatsapp, voice] = await Promise.all([
     loadShops(supabase),
     loadAudit(supabase, 200),
     supabase.rpc("admin_support_access_expiry", { p_business_id: id }),
     loadSubscriptionHistory(supabase, id, 50),
     supabase.rpc("admin_whatsapp_number", { p_business_id: id }),
+    supabase.rpc("admin_voice_number", { p_business_id: id }),
   ]);
+  const voiceNumber = typeof voice.data === "string" ? voice.data : null;
   const whatsappNumberId = typeof whatsapp.data === "string" ? whatsapp.data : null;
   const s = shops.find((x) => x.id === id);
   if (!s) notFound();
@@ -252,6 +254,13 @@ export default async function AdminBusinessPage({ params }: { params: Promise<{ 
             }
           >
             <WhatsAppNumberForm id={id} current={whatsappNumberId} />
+          </Panel>
+
+          <Panel
+            title="Phone"
+            description={voiceNumber ? "Linked. Calls to this number are answered by the shop's receptionist." : "Not linked. Add the Twilio number that should answer this shop's calls."}
+          >
+            <VoiceNumberForm id={id} current={voiceNumber} />
           </Panel>
 
           <Panel title="Account">

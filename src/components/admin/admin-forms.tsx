@@ -2,7 +2,7 @@
 
 import { LayoutDashboard, LockOpen, Pause, Play } from "lucide-react";
 import { useState } from "react";
-import { enterSupportView, linkSubscription, manageSubscription, openSupportAccess, setShopStatus, setWhatsAppNumber } from "@/app/admin/actions";
+import { enterSupportView, linkSubscription, manageSubscription, openSupportAccess, setShopStatus, setVoiceNumber, setWhatsAppNumber } from "@/app/admin/actions";
 import { FormStatus, SubmitButton, useActionForm } from "@/components/ui/action-form";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
@@ -266,6 +266,28 @@ export function WhatsAppNumberForm({ id, current }: { id: string; current: strin
       </Field>
       <Field label="Reason" htmlFor={`wa-reason-${id}`}>
         <Input id={`wa-reason-${id}`} name="reason" maxLength={500} required />
+      </Field>
+      <div className="flex flex-wrap items-center gap-3">
+        <SubmitButton pending={pending} pendingLabel="Saving" size="sm">
+          Save
+        </SubmitButton>
+        <FormStatus state={state} successLabel="Saved and logged" />
+      </div>
+    </form>
+  );
+}
+
+/** Link the shop to the Twilio number that answers its calls, or unlink it. */
+export function VoiceNumberForm({ id, current }: { id: string; current: string | null }) {
+  const { state, pending, onSubmit } = useActionForm(setVoiceNumber);
+  return (
+    <form onSubmit={onSubmit} className="space-y-3" noValidate>
+      <input type="hidden" name="id" value={id} />
+      <Field label="Twilio number" htmlFor={`voice-${id}`} hint="International format, e.g. +447700900123. Leave empty to unlink.">
+        <Input id={`voice-${id}`} name="number" defaultValue={current ?? ""} inputMode="tel" maxLength={20} />
+      </Field>
+      <Field label="Reason" htmlFor={`voice-reason-${id}`}>
+        <Input id={`voice-reason-${id}`} name="reason" maxLength={500} required />
       </Field>
       <div className="flex flex-wrap items-center gap-3">
         <SubmitButton pending={pending} pendingLabel="Saving" size="sm">

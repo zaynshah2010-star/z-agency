@@ -73,7 +73,12 @@ export function loadKnowledgeByWhatsAppNumber(db: SupabaseClient, phoneNumberId:
   return loadKnowledgeWhere(db, "whatsapp_phone_number_id", phoneNumberId);
 }
 
-async function loadKnowledgeWhere(db: SupabaseClient, column: "slug" | "whatsapp_phone_number_id", value: string): Promise<LoadedBusiness | null> {
+/** The shop a phone number (E.164) is linked to, if any. */
+export function loadKnowledgeByVoiceNumber(db: SupabaseClient, number: string): Promise<LoadedBusiness | null> {
+  return loadKnowledgeWhere(db, "voice_phone_number", number);
+}
+
+async function loadKnowledgeWhere(db: SupabaseClient, column: "slug" | "whatsapp_phone_number_id" | "voice_phone_number", value: string): Promise<LoadedBusiness | null> {
   const { data: business, error } = await db.from("businesses").select("*").eq(column, value).maybeSingle();
   if (error) throw new StoreUnavailableError(error.message);
   if (!business) return null;

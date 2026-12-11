@@ -231,6 +231,16 @@ Customers message a shop's WhatsApp number and get the same receptionist, with t
 
 Every webhook must be signed with the app secret. Each message is answered once, even if Meta delivers it twice. Only shops with an active subscription or trial get answers; the package must include WhatsApp unless `WHATSAPP_PILOT=true`. To launch it in the packages, set `whatsapp: true` for Growth and Complete in `PLAN_LIMITS`, change the "coming soon" items in `pricing.ts`, and remove `WHATSAPP_PILOT`.
 
+### Phone receptionist (testing)
+
+Callers talk to the same receptionist, with the same rules. Twilio turns speech into text, Zagency writes the reply (checked by the usual guards), and Twilio reads it back in a British voice. Each call is a conversation marked Phone; the caller's number is saved with it.
+
+1. In Vercel, add `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and, while testing, `TWILIO_PILOT=true`. Redeploy.
+2. In Twilio: Phone numbers → Manage → Active numbers → your number → **Voice configuration → A call comes in → Webhook**, `https://YOUR-DOMAIN/api/voice/twilio`, HTTP POST. Save.
+3. In Super Admin, open the shop and add the number (e.g. `+17372508034`) under **Phone**. Logged; owners can't change it.
+
+Every webhook must carry a valid Twilio signature for your account. Calls end after 12 exchanges, or when the caller says goodbye. Links are read out as "the online booking page". On a Twilio trial only verified numbers can call, and calls start with Twilio's trial message.
+
 ### Another payment provider (for example Stripe)
 
 Not integrated yet. The parts that are ready: `apply_billing_event()` in the database (deduplicates deliveries, ignores older events, records payments, keeps complimentary access) and `applyBillingEvent()` in `src/lib/billing/service.ts`, both tested. Still to build: server-created checkout sessions that carry the shop's id, a webhook route that verifies the provider's signature, and an adapter that turns its events into a `BillingEvent`.
