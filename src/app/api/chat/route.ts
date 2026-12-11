@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { buildFallbackReply } from "@/lib/ai/fallback";
+import { detectLanguage } from "@/lib/i18n/languages";
 import { createLlmFromEnv } from "@/lib/ai/llm";
 import { handleCustomerMessage, InputError } from "@/lib/ai/receptionist";
 import { StoreUnavailableError } from "@/lib/ai/store";
@@ -36,6 +37,7 @@ export async function POST(request: Request) {
   const parsed = validateChatRequest(body);
   if (!parsed.ok) return fail(parsed.status, parsed.error);
   const { slug, conversationId, message } = parsed.value;
+  const lang = detectLanguage(message, parsed.value.lang);
 
   const db = getSupabaseAdmin();
   if (!db) return fail(503, "This assistant isn't set up yet. Please contact the shop directly.");
@@ -68,7 +70,7 @@ export async function POST(request: Request) {
     // A trial includes a set number of new conversations.
     const start = canStartConversation(access);
     if (!start.ok && !(await requestIsPlatformAdmin())) {
-      return fail(403, "This assistant isn't available right now. Please contact the shop directly.", buildFallbackReply(knowledge, "service_unavailable"));
+      return fail(403, "This assistant isn't available right now. Please contact the shop directly.", buildFallbackReply(knowledge, "service_unavailable", { lang }));
     }
   }
   const canHandOver = limits.humanHandover;
@@ -76,7 +78,7 @@ export async function POST(request: Request) {
   try {
     const result = await handleCustomerMessage(
       knowledge,
-      { channel: "web", conversationId, text: message },
+      { channel: "web", conversationId, text: message, lang: parsed.value.lang },
       {
         llm: createLlmFromEnv(),
         store: new SupabaseConversationStore(db),
@@ -101,7 +103,7 @@ export async function POST(request: Request) {
     return fail(
       503,
       "Your message couldn't be saved, so please try again in a moment.",
-      buildFallbackReply(knowledge, "service_unavailable"),
+      buildFallbackReply(knowledge, "service_unavailable", { lang }),
     );
   }
 }

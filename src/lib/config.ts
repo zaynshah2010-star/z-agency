@@ -8,8 +8,8 @@ export const LIMITS = {
   maxHistoryMessages: 12,
   /** Hard cap on messages stored per conversation. */
   maxConversationMessages: 200,
-  /** Longest reply the model may generate. */
-  maxOutputTokens: 450,
+  /** Longest reply the model may generate (a non-English reply also carries its English translation). */
+  maxOutputTokens: 800,
   /** How long to wait for Groq before falling back. */
   aiTimeoutMs: 15_000,
   /** Per visitor, per shop. */

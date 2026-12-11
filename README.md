@@ -231,6 +231,12 @@ Customers message a shop's WhatsApp number and get the same receptionist, with t
 
 Every webhook must be signed with the app secret. Each message is answered once, even if Meta delivers it twice. Only shops with an active subscription or trial get answers; the package must include WhatsApp unless `WHATSAPP_PILOT=true`. To launch it in the packages, set `whatsapp: true` for Growth and Complete in `PLAN_LIMITS`, change the "coming soon" items in `pricing.ts`, and remove `WHATSAPP_PILOT`.
 
+### Languages
+
+The receptionist replies in the language of each customer message: English, Arabic (including Gulf dialect), Urdu or Hindi, and Urdu/Hindi typed in Latin letters. The chat window has a language picker (it starts in the visitor's browser language) and switches to right-to-left for Arabic and Urdu.
+
+Safety checks work in every language. Replies not in English come with an English translation from the model that is checked with the English rules as well as the native ones, and Arabic, Urdu and Hindi digits are read as prices. Fixed replies (fallbacks, "I can't see the diary", the contact request) are written out in all four languages in `src/lib/ai/phrases.ts`; the chat window's text is in `src/lib/i18n/chat-strings.ts`. The phone receptionist still speaks English only.
+
 ### Phone receptionist (testing)
 
 Callers talk to the same receptionist, with the same rules. Twilio turns speech into text, Zagency writes the reply (checked by the usual guards), and Twilio reads it back in a British voice. Each call is a conversation marked Phone; the caller's number is saved with it.

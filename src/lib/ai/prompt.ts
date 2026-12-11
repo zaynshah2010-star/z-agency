@@ -1,6 +1,7 @@
 import { formatDuration, formatHoursLines, formatServicePrice, hasAnyHours } from "../knowledge/format";
 import type { BusinessKnowledge, Channel, Tone } from "../knowledge/types";
 import { formatUkNow } from "../time";
+import { LANG_META, type Lang } from "../i18n/languages";
 import { HANDOVER_REASON_LABELS, type HandoverReason } from "./types";
 
 const TONE_GUIDE: Record<Tone, string> = {
@@ -75,6 +76,8 @@ export interface PromptOptions {
    * anything to the team, so it points customers to the shop's own phone or email instead.
    */
   handover?: boolean;
+  /** Language of the customer's latest message, from its script. */
+  lang?: Lang;
 }
 
 export function buildSystemPrompt(k: BusinessKnowledge, opts: PromptOptions): string {
@@ -87,8 +90,26 @@ export function buildSystemPrompt(k: BusinessKnowledge, opts: PromptOptions): st
   );
 
   sections.push(
-    `Style: ${TONE_GUIDE[k.ai.tone]}. Use British English and pounds (£). Keep replies short: usually one to three sentences ` +
+    `Style: ${TONE_GUIDE[k.ai.tone]}. Keep replies short: usually one to three sentences ` +
       `and never more than about 90 words. Plain text only, no markdown headings, tables or bold.`,
+  );
+
+  sections.push(
+    [
+      "Language: reply in the language of the customer's latest message.",
+      "- English: British English.",
+      "- Arabic (including Saudi and Gulf dialect): clear, friendly Arabic that Gulf customers find natural.",
+      "- Urdu: natural, polite Urdu in Urdu script.",
+      "- Hindi: natural, polite Hindi in Devanagari script.",
+      "- Urdu or Hindi typed in Latin letters (e.g. \"fade kitne ka hai\"): reply the same way, in Latin letters.",
+      "In every language, copy prices with their currency symbol, links, phone numbers, emails and service names exactly as written in the knowledge, " +
+        "using Western digits (0-9). You may add a short translation of a service name in brackets after it.",
+      opts.lang && opts.lang !== "en"
+        ? `The customer's latest message is in ${LANG_META[opts.lang].native}, so reply in that language and also fill "reply_en".`
+        : "",
+    ]
+      .filter(Boolean)
+      .join("\n"),
   );
 
   sections.push(`Current date and time in the UK: ${formatUkNow(opts.now)}.`);
@@ -139,7 +160,8 @@ export function buildSystemPrompt(k: BusinessKnowledge, opts: PromptOptions): st
   sections.push(
     [
       "Respond with one JSON object and nothing else, in exactly this shape:",
-      '{"reply": "<message to the customer>", "handover": false, "handover_reason": null, "understood": true}',
+      '{"reply": "<message to the customer>", "reply_en": null, "handover": false, "handover_reason": null, "understood": true}',
+      'When "reply" is not in English, set "reply_en" to an accurate English translation of it, sentence for sentence (it is never shown to the customer). Otherwise leave it null.',
       'handover_reason must be null or one of: "human_requested", "complaint", "refund_or_payment", "not_understood", "unusual_booking", "missing_information".',
     ].join("\n"),
   );

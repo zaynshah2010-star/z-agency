@@ -5,6 +5,8 @@ export interface ModelOutput {
   handover: boolean;
   handoverReason: HandoverReason | null;
   understood: boolean;
+  /** English translation of a non-English reply, used only to check it. */
+  replyEn: string | null;
 }
 
 const MAX_REPLY = 1200;
@@ -25,6 +27,7 @@ export function parseModelOutput(raw: string): ModelOutput {
           handover: obj.handover === true,
           handoverReason: isHandoverReason(obj.handover_reason) ? obj.handover_reason : null,
           understood: obj.understood !== false,
+          replyEn: typeof obj.reply_en === "string" && obj.reply_en.trim() ? obj.reply_en.trim().slice(0, MAX_REPLY * 2) : null,
         };
       }
     } catch {
@@ -36,5 +39,5 @@ export function parseModelOutput(raw: string): ModelOutput {
   if (text.startsWith("{") || text.startsWith("```")) {
     throw new Error("Model returned malformed JSON");
   }
-  return { reply: text.slice(0, MAX_REPLY), handover: false, handoverReason: null, understood: true };
+  return { reply: text.slice(0, MAX_REPLY), handover: false, handoverReason: null, understood: true, replyEn: null };
 }

@@ -1,5 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { buildFallbackReply } from "../ai/fallback";
+import { phrases } from "../ai/phrases";
+import { detectLanguage } from "../i18n/languages";
 import { createLlmFromEnv } from "../ai/llm";
 import { handleCustomerMessage, InputError } from "../ai/receptionist";
 import { canStartConversation, type Access } from "../billing/access";
@@ -53,14 +55,15 @@ export async function handleInboundWhatsApp(m: InboundMessage, deps: InboundDeps
   if (loaded.suspended) return "paused";
   const { knowledge, access, webhookUrl } = loaded;
   const reply = (text: string) => send(m.phoneNumberId, m.waId, text, accessToken);
+  const lang = detectLanguage(m.text ?? "");
 
   if (!whatsAppAllowed(access, deps.pilot) || !knowledge.ai.enabled) {
-    await reply(buildFallbackReply(knowledge, "disabled"));
+    await reply(buildFallbackReply(knowledge, "disabled", { lang }));
     return "not_allowed";
   }
   if (!(await rateLimit(`wa:${m.phoneNumberId}:${m.waId}`, 15, 60, db))) return "rate_limited";
   if (!m.text) {
-    await reply("Sorry, I can only read text messages at the moment. Please type your question and I'll help.");
+    await reply(phrases(lang).notText);
     return "not_text";
   }
 
@@ -82,7 +85,7 @@ export async function handleInboundWhatsApp(m: InboundMessage, deps: InboundDeps
 
   if (!conversationId) {
     if (!canStartConversation(access).ok) {
-      await reply(buildFallbackReply(knowledge, "service_unavailable"));
+      await reply(buildFallbackReply(knowledge, "service_unavailable", { lang }));
       return "trial_full";
     }
     const created = await db
@@ -115,7 +118,7 @@ export async function handleInboundWhatsApp(m: InboundMessage, deps: InboundDeps
       return "failed";
     }
     console.error("[whatsapp] could not answer", error instanceof Error ? error.message : error);
-    await reply(buildFallbackReply(knowledge, "service_unavailable")).catch(() => null);
+    await reply(buildFallbackReply(knowledge, "service_unavailable", { lang })).catch(() => null);
     return "failed";
   }
 }

@@ -1,5 +1,7 @@
 import type { BusinessKnowledge } from "../knowledge/types";
+import { foldArabic, normaliseDigits, type Lang } from "../i18n/languages";
 import { directContactLine } from "./fallback";
+import { phrases } from "./phrases";
 
 /**
  * Output guards. The prompt tells the model not to make things up; these checks make sure a
@@ -43,21 +45,99 @@ const LOGGED_PATTERNS = [
 ];
 const TIME_PROMISE = /\b(?:will|'ll)\s+(?:call|ring|text|phone|contact|get back to)\s+you\s+(?:back\s+)?(?:shortly|soon|today|tonight|tomorrow|in\s+\d+|within|right away|asap|straight away)\b/i;
 
+/*
+ * The same checks in Arabic, Urdu and Hindi. Arabic is matched after foldArabic, so write these
+ * without hamza or diacritics, with ه for ة and ي for ى. A reply in those languages is also checked
+ * through its English translation (see applyGuards), so these are a second line, not the only one.
+ */
+interface NativeRules {
+  negation: RegExp;
+  booked: RegExp[];
+  available: RegExp;
+  timeWords: RegExp;
+  linkContext: RegExp;
+  notified: RegExp[];
+  logged: RegExp[];
+  timePromise: RegExp;
+  estimate: RegExp;
+}
+
+const NATIVE: Record<Exclude<Lang, "en">, NativeRules> = {
+  ar: {
+    negation: /(?:^|[\s،])(?:لا|لم|لن|ليس|ليست|مو|مب|مش|ما|غير|بدون)(?=\s)/,
+    booked: [
+      /(?:تم|قد تم)\s+(?:حجز|تاكيد|تثبيت)/,
+      /(?:حجزت|حجزنا|اكدت|اكدنا|ثبت|ثبتنا)\s+(?:لك|لكم)?\s*(?:موعد|الموعد|حجز|موعدك|حجزك)/,
+      /(?:موعدك|حجزك|الموعد|الحجز)\s+(?:مكد|موكد|مثبت|محجوز|تم)/,
+    ],
+    available: /(?:متاح|متوفر|فاضي|شاغر|يوجد موعد|فيه موعد|في موعد|عندنا موعد|نقدر ندخلك|نقدر نستقبلك)/,
+    timeWords: /(?:موعد|مواعيد|اليوم|بكره|بكرا|غدا|الليله|الصباح|الصبح|المساء|العصر|الظهر|الساعه|\d{1,2}(?::\d{2})?|الاحد|الاثنين|الثلاثاء|الاربعاء|الخميس|الجمعه|السبت)/,
+    linkContext: /(?:رابط|الرابط|موقع|صفحه الحجز|اونلاين|https?:)/,
+    notified: [
+      /(?:ابلغت|ابلغنا|بلغت|بلغنا|راسلت|راسلنا|اخبرت|اخبرنا|نبهت|نبهنا|تواصلت مع|تواصلنا مع)\s+(?:ال)?(?:فريق|موظف|مدير|حلاق|صاحب|احد)/,
+      /(?:تم|قد تم)\s+(?:ابلاغ|اخطار|اخبار|تنبيه)/,
+    ],
+    logged: [
+      /(?:سجلت|سجلنا|حولت|حولنا|رفعت|رفعنا|ارسلت|ارسلنا|مررت|ساسجل|سنسجل|سارسل|سنرسل|ساحول|سنحول|سارفع)[^.!?؟]{0,50}(?:فريق|موظف|مدير|حلاق|صاحب)/,
+      /(?:سيتواصل|سوف يتواصل|راح يتواصل|بيتواصل|سيتصل|سوف يتصل|سيرد عليك|سيرجع لك|بيرجع لك)/,
+    ],
+    timePromise: /(?:يتواصل|يتصل|يرد|يرجع)[^.!?؟]{0,30}(?:قريبا|اليوم|بكره|غدا|خلال|حالا|فورا)/,
+    estimate: /(?:تقريبا|حوالي|في حدود|بين\s+\d)/,
+  },
+  ur: {
+    negation: /(?:نہیں|نہ|مت)/,
+    booked: [/(?:بک|بُک)\s*(?:کر دی|کر دیا|کردی|کردیا|ہو گئی|ہوگئی|ہو گیا|ہوگیا)/, /(?:بکنگ|اپوائنٹمنٹ|وقت)\s*(?:کنفرم|پکی|پکا|ہو گئی|ہوگئی)/],
+    available: /(?:دستیاب|خالی|جگہ ہے|وقت ہے|ٹائم ہے)/,
+    timeWords: /(?:آج|کل|شام|صبح|دوپہر|رات|بجے|\d{1,2}(?::\d{2})?)/,
+    linkContext: /(?:لنک|ویب سائٹ|آن لائن|https?:)/,
+    notified: [/(?:ٹیم|عملے|مالک|مینیجر|حجام|باربر)\s*(?:کو)\s*(?:بتا دیا|بتادیا|اطلاع دے دی|میسج کر دیا)/],
+    logged: [
+      /(?:ٹیم|عملہ|مالک|مینیجر|کوئی)[^.!?؟۔]{0,40}(?:رابطہ کرے گا|رابطہ کریں گے|کال کرے گا|کال کریں گے|جواب دے گا|جواب دیں گے)/,
+      /(?:آگے بھیج|نوٹ کر لیا|درج کر لیا|درج کر دیا)/,
+    ],
+    timePromise: /(?:جلد|آج|کل|ابھی|فوراً)[^.!?؟۔]{0,30}(?:رابطہ|کال|جواب)/,
+    estimate: /(?:تقریباً|تقریبا|لگ بھگ|کے قریب|کے آس پاس)/,
+  },
+  hi: {
+    negation: /(?:नहीं|ना|मत)/,
+    booked: [/(?:बुक)\s*(?:कर दिया|कर दी|हो गया|हो गई|हो गयी)/, /(?:बुकिंग|अपॉइंटमेंट|समय)\s*(?:कन्फ़र्म|कन्फर्म|पक्की|पक्का|हो गई|हो गयी)/],
+    available: /(?:उपलब्ध|खाली|जगह है|टाइम है|समय है)/,
+    timeWords: /(?:आज|कल|शाम|सुबह|दोपहर|रात|बजे|\d{1,2}(?::\d{2})?)/,
+    linkContext: /(?:लिंक|वेबसाइट|ऑनलाइन|https?:)/,
+    notified: [/(?:टीम|स्टाफ़|स्टाफ|मालिक|मैनेजर|नाई|बार्बर)\s*(?:को)\s*(?:बता दिया|सूचित कर दिया|मैसेज कर दिया|सूचना दे दी)/],
+    logged: [
+      /(?:टीम|स्टाफ़|स्टाफ|मालिक|मैनेजर|कोई)[^.!?।]{0,40}(?:संपर्क करेगा|संपर्क करेंगे|कॉल करेगा|कॉल करेंगे|जवाब देगा|जवाब देंगे)/,
+      /(?:आगे भेज|नोट कर लिया|दर्ज कर लिया|दर्ज कर दिया)/,
+    ],
+    timePromise: /(?:जल्दी|आज|कल|अभी|तुरंत)[^.!?।]{0,30}(?:संपर्क|कॉल|जवाब)/,
+    estimate: /(?:लगभग|करीब|क़रीब|तकरीबन|आसपास)/,
+  },
+};
+
+function nativeRules(lang: Lang | undefined): NativeRules | null {
+  return lang && lang !== "en" ? NATIVE[lang] : null;
+}
+
+/** Text prepared for matching: one apostrophe, 0-9 digits and folded Arabic spelling. */
 function normalise(text: string): string {
-  return text.replace(/[’‘]/g, "'");
+  return foldArabic(normaliseDigits(text.replace(/[’‘]/g, "'")));
 }
 
 function splitSentences(text: string): string[] {
   return text
-    .split(/(?<=[.!?])\s+|\n+/)
+    .split(/(?<=[.!?؟۔।])\s+|\n+/)
     .map((s) => s.trim())
     .filter(Boolean);
 }
 
+const CURRENCY_AFTER = "(?:pounds?|quid|gbp|sar|riyals?|ريال|ر\\.س|جنيه|باوند|استرليني|پاؤنڈ|روپے|ریال|रुपये|रुपए|पाउंड|रियाल)";
+const AMOUNT_AFTER_RE = new RegExp(`(\\d{1,4}(?:\\.\\d{1,2})?)\\s?${CURRENCY_AFTER}`, "gi");
+
 function amountsIn(text: string): string[] {
+  const t = normaliseDigits(text);
   const found: string[] = [];
-  for (const m of text.matchAll(/£\s?(\d{1,4}(?:\.\d{1,2})?)/g)) found.push(Number(m[1]).toFixed(2));
-  for (const m of text.matchAll(/\b(\d{1,4}(?:\.\d{1,2})?)\s?(?:pounds?|quid|gbp)\b/gi)) found.push(Number(m[1]).toFixed(2));
+  for (const m of t.matchAll(/(?:£|﷼|₹|SAR|Rs\.?)\s?(\d{1,4}(?:\.\d{1,2})?)/gi)) found.push(Number(m[1]).toFixed(2));
+  for (const m of t.matchAll(AMOUNT_AFTER_RE)) found.push(Number(m[1]).toFixed(2));
   return found;
 }
 
@@ -82,7 +162,8 @@ function serviceKey(name: string): string {
  * Returns amounts in the reply that the owner never wrote down, plus amounts attached to the wrong
  * service (e.g. a listed £15 kids cut quoted as the price of a beard trim).
  */
-export function findUnverifiedPrices(reply: string, k: BusinessKnowledge): string[] {
+export function findUnverifiedPrices(reply: string, k: BusinessKnowledge, lang?: Lang): string[] {
+  const native = nativeRules(lang);
   const known = verifiedAmounts(k);
   const freeTextAmounts = new Set(
     amountsIn([k.policies ?? "", k.ai.customInstructions ?? "", ...k.faqs.map((f) => f.answer)].join(" ")),
@@ -91,7 +172,7 @@ export function findUnverifiedPrices(reply: string, k: BusinessKnowledge): strin
   for (const sentence of splitSentences(normalise(reply))) {
     const amounts = amountsIn(sentence);
     if (amounts.length === 0) continue;
-    if (ESTIMATE_RE.test(sentence)) {
+    if (ESTIMATE_RE.test(sentence) || (native && native.estimate.test(sentence))) {
       bad.push(...amounts);
       continue;
     }
@@ -117,44 +198,60 @@ function correctedAway(sentence: string, amount: string): boolean {
   return re.test(sentence);
 }
 
-export function claimsBooking(reply: string): boolean {
-  return splitSentences(normalise(reply)).some((s) => !NEGATION.test(s) && BOOKED_PATTERNS.some((p) => p.test(s)));
+export function claimsBooking(reply: string, lang?: Lang): boolean {
+  const native = nativeRules(lang);
+  return splitSentences(normalise(reply)).some(
+    (s) =>
+      (!NEGATION.test(s) && BOOKED_PATTERNS.some((p) => p.test(s))) ||
+      (native !== null && !native.negation.test(s) && native.booked.some((p) => p.test(s))),
+  );
 }
 
-export function claimsAvailability(reply: string): boolean {
+export function claimsAvailability(reply: string, lang?: Lang): boolean {
+  const native = nativeRules(lang);
   const sentences = splitSentences(normalise(reply));
   const assent = /^(?:sure|yes|yeah|yep|of course|absolutely|certainly|definitely|no problem|great|perfect)\b/i.test(sentences[0] ?? "");
   return sentences.some(
     (s) =>
-      (!NEGATION.test(s) && !BOOKING_LINK_CONTEXT.test(s) && AVAILABLE_VERB.test(s) && TIME_WORDS.test(s)) || impliesSlot(s, assent),
+      (!NEGATION.test(s) && !BOOKING_LINK_CONTEXT.test(s) && AVAILABLE_VERB.test(s) && TIME_WORDS.test(s)) ||
+      impliesSlot(s, assent) ||
+      (native !== null && !native.negation.test(s) && !native.linkContext.test(s) && native.available.test(s) && native.timeWords.test(s)),
   );
 }
 
 export function mentionsTeam(reply: string): boolean {
-  return /\b(team|staff|member of|barber|someone|owner|manager|colleague|person)\b/i.test(reply);
+  const t = foldArabic(reply);
+  return (
+    /\b(team|staff|member of|barber|someone|owner|manager|colleague|person)\b/i.test(t) ||
+    /(?:فريق|موظف|حلاق|صاحب المحل|المدير|ٹیم|عملہ|مالک|مینیجر|टीम|स्टाफ|मालिक|मैनेजर)/.test(t)
+  );
 }
 
 export function asksForContact(reply: string): boolean {
-  return /\b(your name|number|phone|email|contact details|reach you)\b/i.test(reply);
+  const t = foldArabic(reply);
+  return (
+    /\b(your name|number|phone|email|contact details|reach you)\b/i.test(t) ||
+    /(?:اسمك|رقم|جوال|جوالك|بريد|ایمیل|ای میل|نمبر|نام|नाम|नंबर|फ़ोन|फोन|ईमेल)/.test(t)
+  );
 }
 
-function bookingHelp(k: BusinessKnowledge): string {
-  if (k.bookingUrl) return `You can check live availability and book here: ${k.bookingUrl}`;
-  if (k.phone) return `Please call the shop on ${k.phone} to check availability.`;
-  return "A member of the team can help you with times.";
+function bookingHelp(k: BusinessKnowledge, lang?: Lang): string {
+  const p = phrases(lang);
+  if (k.bookingUrl) return p.bookHere(k.bookingUrl);
+  if (k.phone) return p.callForTimes(k.phone);
+  return p.teamCanHelpTimes;
 }
 
-export function safeAvailabilityReply(k: BusinessKnowledge): string {
-  return `I can't see the diary, so I can't confirm times or make bookings myself. ${bookingHelp(k)}`;
+export function safeAvailabilityReply(k: BusinessKnowledge, lang?: Lang): string {
+  return `${phrases(lang).cantSeeDiary} ${bookingHelp(k, lang)}`;
 }
 
-export function safePriceReply(k: BusinessKnowledge): string {
-  return k.bookingUrl
-    ? `I don't have a confirmed price for that, and I'd rather not guess. You can see current prices on the booking page: ${k.bookingUrl}`
-    : "I don't have a confirmed price for that, and I'd rather not guess. A member of the team can confirm it for you.";
+export function safePriceReply(k: BusinessKnowledge, lang?: Lang): string {
+  const p = phrases(lang);
+  return k.bookingUrl ? `${p.noConfirmedPrice} ${p.pricesOnBookingPage(k.bookingUrl)}` : `${p.noConfirmedPrice} ${p.teamCanConfirmPrice}`;
 }
 
-export const LOGGED_FOR_TEAM = "I've logged this for the team so someone can follow up with you.";
+export const LOGGED_FOR_TEAM = phrases("en").loggedForTeam;
 
 /** True when the reply already gives the customer a way to reach the shop directly. */
 export function includesDirectContact(reply: string, k: Pick<BusinessKnowledge, "phone" | "email" | "humanContact">): boolean {
@@ -168,34 +265,60 @@ export function includesDirectContact(reply: string, k: Pick<BusinessKnowledge, 
 export function applyGuards(
   reply: string,
   k: BusinessKnowledge,
-  ctx: { notified: boolean; /** A handover was actually recorded. Defaults to true. */ logged?: boolean },
+  ctx: {
+    notified: boolean;
+    /** A handover was actually recorded. Defaults to true. */
+    logged?: boolean;
+    /** Language of the reply. Defaults to English. */
+    lang?: Lang;
+    /** The model's English translation of a non-English reply, checked with the English rules too. */
+    gloss?: string | null;
+  },
 ): { reply: string; violations: GuardViolation[] } {
   const logged = ctx.logged ?? true;
+  const lang = ctx.lang ?? "en";
+  const native = nativeRules(lang);
+  const p = phrases(lang);
   const text = normalise(reply);
+  const gloss = native && ctx.gloss?.trim() ? normalise(ctx.gloss) : null;
 
-  if (LEAK_RE.test(text)) {
-    return {
-      reply: `I can help with questions about ${k.name}: services, prices, opening hours, location and booking.`,
-      violations: ["leak"],
-    };
+  if (LEAK_RE.test(text) || (gloss !== null && LEAK_RE.test(gloss))) {
+    return { reply: p.canOnlyHelp(k.name), violations: ["leak"] };
   }
-  if (findUnverifiedPrices(text, k).length > 0) {
-    return { reply: safePriceReply(k), violations: ["unverified_price"] };
+  if (findUnverifiedPrices(text, k, lang).length > 0 || (gloss !== null && findUnverifiedPrices(gloss, k).length > 0)) {
+    return { reply: safePriceReply(k, lang), violations: ["unverified_price"] };
   }
-  if (claimsBooking(text)) return { reply: safeAvailabilityReply(k), violations: ["booking_claim"] };
-  if (claimsAvailability(text)) return { reply: safeAvailabilityReply(k), violations: ["availability_claim"] };
+  if (claimsBooking(text, lang) || (gloss !== null && claimsBooking(gloss))) {
+    return { reply: safeAvailabilityReply(k, lang), violations: ["booking_claim"] };
+  }
+  if (claimsAvailability(text, lang) || (gloss !== null && claimsAvailability(gloss))) {
+    return { reply: safeAvailabilityReply(k, lang), violations: ["availability_claim"] };
+  }
+
+  const badEnglish = (s: string) =>
+    (!ctx.notified && NOTIFIED_PATTERNS.some((r) => r.test(s))) ||
+    (!logged && !NEGATION.test(s) && LOGGED_PATTERNS.some((r) => r.test(s))) ||
+    TIME_PROMISE.test(s);
+  const badNative = (s: string) =>
+    native !== null &&
+    ((!ctx.notified && native.notified.some((r) => r.test(s))) ||
+      (!logged && !native.negation.test(s) && native.logged.some((r) => r.test(s))) ||
+      native.timePromise.test(s));
 
   const sentences = splitSentences(text);
-  const kept = sentences.filter((s) => {
-    const falseNotification = !ctx.notified && NOTIFIED_PATTERNS.some((p) => p.test(s));
-    const falseLogged = !logged && !NEGATION.test(s) && LOGGED_PATTERNS.some((p) => p.test(s));
-    return !falseNotification && !falseLogged && !TIME_PROMISE.test(s);
-  });
-  if (kept.length !== sentences.length) {
-    if (logged) return { reply: [...kept, LOGGED_FOR_TEAM].join(" "), violations: ["notification_claim"] };
+  const original = splitSentences(normaliseDigits(reply));
+  const glossSentences = gloss !== null ? splitSentences(gloss) : [];
+  // When the translation lines up sentence for sentence, a claim it shows drops that same sentence.
+  const aligned = glossSentences.length === sentences.length;
+  const drop = sentences.map((s, i) => badEnglish(s) || badNative(s) || (aligned && badEnglish(glossSentences[i]!)));
+  const glossOnly = !aligned && glossSentences.some(badEnglish);
+
+  if (drop.some(Boolean) || glossOnly) {
+    const kept = glossOnly ? [] : original.filter((_, i) => !drop[i]);
+    if (logged) return { reply: [...kept, p.loggedForTeam].join(" "), violations: ["notification_claim"] };
     const rest = kept.join(" ");
-    const reply = includesDirectContact(rest, k) ? rest : [rest, directContactLine(k)].filter(Boolean).join(" ");
-    return { reply, violations: ["notification_claim"] };
+    const out = includesDirectContact(rest, k) ? rest : [rest, directContactLine(k, lang)].filter(Boolean).join(" ");
+    return { reply: out, violations: ["notification_claim"] };
   }
 
   return { reply, violations: [] };

@@ -1,6 +1,7 @@
 import { LIMITS } from "../config";
 import { isValidContact } from "../ai/escalation";
 import { isUuid, SLUG_RE } from "../utils";
+import { isLang, type Lang } from "../i18n/languages";
 
 export type Validated<T> = { ok: true; value: T } | { ok: false; error: string; status: number };
 
@@ -8,6 +9,8 @@ export interface ChatRequest {
   slug: string;
   conversationId: string | null;
   message: string;
+  /** The language chosen in the chat window. */
+  lang: Lang;
 }
 
 export function validateChatRequest(body: unknown): Validated<ChatRequest> {
@@ -32,7 +35,7 @@ export function validateChatRequest(body: unknown): Validated<ChatRequest> {
       status: 413,
     };
   }
-  return { ok: true, value: { slug: b.slug, conversationId, message } };
+  return { ok: true, value: { slug: b.slug, conversationId, message, lang: isLang(b.lang) ? b.lang : "en" } };
 }
 
 export interface ContactRequest {

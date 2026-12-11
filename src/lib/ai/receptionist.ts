@@ -1,8 +1,10 @@
 import { LIMITS } from "../config";
 import type { BusinessKnowledge, Channel } from "../knowledge/types";
 import { detectEscalation, extractContact, looksUnclear } from "./escalation";
-import { buildFallbackReply, CLARIFY_REPLY, CONTACT_ASK, directContactLine, STILL_UNCLEAR_REPLY } from "./fallback";
-import { applyGuards, asksForContact, includesDirectContact, LOGGED_FOR_TEAM, mentionsTeam, type GuardViolation } from "./guards";
+import { buildFallbackReply, directContactLine } from "./fallback";
+import { applyGuards, asksForContact, includesDirectContact, mentionsTeam, type GuardViolation } from "./guards";
+import { detectLanguage, type Lang } from "../i18n/languages";
+import { phrases } from "./phrases";
 import type { LlmClient, LlmMessage } from "./llm";
 import { parseModelOutput } from "./parse";
 import { buildSystemPrompt } from "./prompt";
@@ -18,6 +20,8 @@ export interface IncomingMessage {
   channel: Channel;
   conversationId?: string | null;
   text: string;
+  /** The language the customer chose in the chat window, used when the message itself has no letters. */
+  lang?: Lang;
 }
 
 export interface HandoverInfo {
@@ -34,6 +38,8 @@ export interface ReceptionistResult {
   /** True when the AI could not answer and a safe fallback was used. */
   fallback: boolean;
   violations: GuardViolation[];
+  /** The language the reply was written for. */
+  lang: Lang;
 }
 
 export interface ReceptionistDeps {
@@ -73,19 +79,20 @@ export async function handleCustomerMessage(
   deps: ReceptionistDeps,
 ): Promise<ReceptionistResult> {
   const text = normalizeMessage(input.text);
-  if (!text) throw new InputError("Please type a message.");
-  if (text.length > LIMITS.maxMessageLength) {
-    throw new InputError(`Please keep messages under ${LIMITS.maxMessageLength.toLocaleString("en-GB")} characters.`);
-  }
+  const lang = detectLanguage(text, input.lang ?? "en");
+  const p = phrases(lang);
+  if (!text) throw new InputError(p.typeMessage);
+  if (text.length > LIMITS.maxMessageLength) throw new InputError(p.tooLong(LIMITS.maxMessageLength));
 
   // The owner switched the assistant off: answer with contact options, store nothing.
   if (!k.ai.enabled) {
     return {
       conversationId: input.conversationId ?? null,
-      reply: buildFallbackReply(k, "disabled"),
+      reply: buildFallbackReply(k, "disabled", { lang }),
       handover: null,
       fallback: true,
       violations: [],
+      lang,
     };
   }
 
@@ -99,7 +106,7 @@ export async function handleCustomerMessage(
     convo = await store.createConversation({ businessId: k.id, channel: input.channel });
   }
   if (convo.messageCount >= LIMITS.maxConversationMessages) {
-    throw new InputError("This chat is full. Please refresh to start a new one, or contact the shop directly.");
+    throw new InputError(p.chatFull);
   }
 
   const history = await store.getRecentMessages(convo.id, LIMITS.maxHistoryMessages);
@@ -113,6 +120,7 @@ export async function handleCustomerMessage(
   const ruleReason = detectEscalation(text);
   let handoverReason: HandoverReason | null = null;
   let reply = "";
+  let replyEn: string | null = null;
   let fallback = false;
   let unclearCount = convo.unclearCount;
 
@@ -121,9 +129,9 @@ export async function handleCustomerMessage(
     unclearCount += 1;
     if (unclearCount >= 2) {
       handoverReason = "not_understood";
-      reply = STILL_UNCLEAR_REPLY;
+      reply = p.stillUnclear;
     } else {
-      reply = CLARIFY_REPLY;
+      reply = p.clarify;
     }
   } else if (!deps.llm) {
     handoverReason = ruleReason ?? "technical_error";
@@ -131,13 +139,14 @@ export async function handleCustomerMessage(
   } else {
     try {
       const messages: LlmMessage[] = [
-        { role: "system", content: buildSystemPrompt(k, { now, channel: input.channel, handoverHint: ruleReason, handover: canHandOver }) },
+        { role: "system", content: buildSystemPrompt(k, { now, channel: input.channel, handoverHint: ruleReason, handover: canHandOver, lang }) },
         ...history.map(toLlmMessage).filter((m): m is LlmMessage => m !== null),
         { role: "user", content: text },
       ];
       const raw = await deps.llm.complete(messages, { json: true, maxTokens: LIMITS.maxOutputTokens, temperature: 0.3 });
       const out = parseModelOutput(raw);
       reply = out.reply;
+      replyEn = out.replyEn;
       if (ruleReason) handoverReason = ruleReason;
       else if (out.handover) handoverReason = out.handoverReason ?? "missing_information";
 
@@ -191,18 +200,26 @@ export async function handleCustomerMessage(
   }
 
   if (fallback) {
-    reply = buildFallbackReply(k, "ai_unavailable", { logged: handover !== null });
+    reply = buildFallbackReply(k, "ai_unavailable", { logged: handover !== null, lang });
   }
 
-  const guarded = applyGuards(reply, k, { notified: handover?.notified ?? false, logged: handover !== null });
+  // The reply's own language decides the safe wording; the model may answer in English to Arabic, say.
+  const replyLang = fallback ? lang : detectLanguage(reply, lang);
+  const rp = phrases(replyLang);
+  const guarded = applyGuards(reply, k, {
+    notified: handover?.notified ?? false,
+    logged: handover !== null,
+    lang: replyLang,
+    gloss: replyEn,
+  });
   reply = guarded.reply;
 
   if (handover && !fallback) {
-    if (!mentionsTeam(reply)) reply = `${reply} ${LOGGED_FOR_TEAM}`;
-    if (handover.needsContact && !asksForContact(reply)) reply = `${reply} ${CONTACT_ASK}`;
+    if (!mentionsTeam(reply)) reply = `${reply} ${rp.loggedForTeam}`;
+    if (handover.needsContact && !asksForContact(reply)) reply = `${reply} ${rp.contactAsk}`;
   }
   if (handoverReason && !canHandOver && !fallback && !includesDirectContact(reply, k)) {
-    reply = `${reply} ${directContactLine(k)}`;
+    reply = `${reply} ${directContactLine(k, replyLang)}`;
   }
 
   await store.addMessage({ conversationId: convo.id, businessId: k.id, sender: "assistant", message: reply });
@@ -213,5 +230,5 @@ export async function handleCustomerMessage(
     lastMessagePreview: text.slice(0, 200),
   });
 
-  return { conversationId: convo.id, reply, handover, fallback, violations: guarded.violations };
+  return { conversationId: convo.id, reply, handover, fallback, violations: guarded.violations, lang: replyLang };
 }
