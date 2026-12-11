@@ -5,9 +5,12 @@ import { useId, useState, type FormEvent } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form";
 import { REQUEST_TYPE_LABELS, type RequestType } from "@/lib/validation/demo";
+import type { Lang } from "@/lib/i18n/languages";
+import { translator } from "@/lib/i18n/translate";
 
 /** "Join the waitlist": opens a short form in place and saves the request for Super Admin. */
-export function WaitlistButton({ type, label }: { type: Exclude<RequestType, "demo">; label: string }) {
+export function WaitlistButton({ type, label, lang = "en" }: { type: Exclude<RequestType, "demo">; label: string; lang?: Lang }) {
+  const t = translator(lang);
   const [open, setOpen] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -25,12 +28,12 @@ export function WaitlistButton({ type, label }: { type: Exclude<RequestType, "de
       const res = await fetch("/api/demo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const data = (await res.json().catch(() => null)) as { error?: string } | null;
       if (!res.ok) {
-        setError(data?.error ?? "Something went wrong. Please try again.");
+        setError(lang === "en" ? (data?.error ?? t("Something went wrong. Please try again.")) : t("Something went wrong. Please try again."));
         return;
       }
       setDone(email);
     } catch {
-      setError("You appear to be offline. Please try again when you're connected.");
+      setError(t("You appear to be offline. Please try again when you're connected."));
     } finally {
       setSending(false);
     }
@@ -40,7 +43,7 @@ export function WaitlistButton({ type, label }: { type: Exclude<RequestType, "de
     return (
       <p role="status" className="flex items-start gap-2 text-[14px] leading-relaxed text-soft">
         <CircleCheck className="mt-0.5 h-4 w-4 shrink-0 text-sage" aria-hidden="true" />
-        You're on the {REQUEST_TYPE_LABELS[type].toLowerCase()}. We'll email {done} when it launches.
+        {t("You're on the {list}. We'll email {email} when it launches.", { list: t(REQUEST_TYPE_LABELS[type]).toLowerCase(), email: done })}
       </p>
     );
   }
@@ -55,14 +58,14 @@ export function WaitlistButton({ type, label }: { type: Exclude<RequestType, "de
 
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-3 rounded-xl border border-line-strong bg-ink/40 p-4 sm:grid-cols-3" aria-label={label}>
-      <Field label="Your name" htmlFor={`${id}-name`}>
+      <Field label={t("Your name")} htmlFor={`${id}-name`}>
         <Input id={`${id}-name`} name="name" required maxLength={80} autoComplete="name" />
       </Field>
-      <Field label="Shop name" htmlFor={`${id}-shop`}>
+      <Field label={t("Shop name")} htmlFor={`${id}-shop`}>
         <Input id={`${id}-shop`} name="shopName" required maxLength={120} autoComplete="organization" />
       </Field>
-      <Field label="Email" htmlFor={`${id}-email`}>
-        <Input id={`${id}-email`} name="email" type="email" required maxLength={200} autoComplete="email" />
+      <Field label={t("Email")} htmlFor={`${id}-email`}>
+        <Input dir="ltr" id={`${id}-email`} name="email" type="email" required maxLength={200} autoComplete="email" />
       </Field>
       {/* Hidden from people; bots tend to fill it in. */}
       <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
@@ -72,10 +75,10 @@ export function WaitlistButton({ type, label }: { type: Exclude<RequestType, "de
       <div className="flex flex-wrap items-center gap-3 sm:col-span-3">
         <button type="submit" disabled={sending} className={buttonClass("primary", "md")}>
           {sending ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
-          {sending ? "Joining" : "Join the waitlist"}
+          {sending ? t("Joining") : t("Join the waitlist")}
         </button>
         <button type="button" onClick={() => setOpen(false)} className={buttonClass("ghost", "md")}>
-          Cancel
+          {t("Cancel")}
         </button>
         {error ? (
           <p role="alert" className="flex items-center gap-1.5 text-[13px] text-ember">
@@ -83,7 +86,7 @@ export function WaitlistButton({ type, label }: { type: Exclude<RequestType, "de
             {error}
           </p>
         ) : (
-          <p className="text-xs text-mute">We'll only use this to tell you when it launches.</p>
+          <p className="text-xs text-mute">{t("We'll only use this to tell you when it launches.")}</p>
         )}
       </div>
     </form>

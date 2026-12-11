@@ -20,7 +20,7 @@
   --color-sage: #94b99b;
   --color-ember: #e3806f;
 
-  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-archivo), var(--font-arabic), var(--font-devanagari), ui-sans-serif, system-ui, sans-serif;
   --ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -51,6 +51,15 @@
   font-weight: 640;
   letter-spacing: -0.015em;
   line-height: 1.04;
+}
+
+/* Arabic script joins letters, and Urdu and Hindi need taller lines: no tracking, more leading. */
+:where([lang="ar"], [lang="ur"], [lang="hi"]) .type-display {
+  letter-spacing: 0;
+  line-height: 1.35;
+}
+:where([lang="ur"]) {
+  line-height: 1.9;
 }
 
 @utility tnum {

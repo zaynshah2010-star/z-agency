@@ -4,27 +4,44 @@ import { CircleCheck } from "lucide-react";
 import Link from "next/link";
 import { FormStatus, SubmitButton, useActionForm } from "@/components/ui/action-form";
 import { Field, Input } from "@/components/ui/form";
+import { useMemo } from "react";
+import type { ActionState } from "@/lib/action-state";
+import type { Lang } from "@/lib/i18n/languages";
+import { translator, type Translate } from "@/lib/i18n/translate";
 import { requestPasswordReset, signIn, signUp, updatePassword, type AuthState } from "./actions";
 
-export function SignInForm({ next }: { next?: string }) {
+/** The server answers in English; show its messages in the page's language. */
+function useTranslated(state: AuthState | ActionState, lang: Lang): { shown: AuthState; t: Translate } {
+  const t = translator(lang);
+  const shown = useMemo(() => {
+    if (!state) return state;
+    const s = state as NonNullable<AuthState>;
+    return { ...s, error: s.error ? t(s.error) : s.error, message: s.message ? t(s.message) : s.message };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, lang]);
+  return { shown, t };
+}
+
+export function SignInForm({ next, lang = "en" }: { next?: string; lang?: Lang }) {
   const { state, pending, onSubmit } = useActionForm(signIn);
+  const { shown, t } = useTranslated(state, lang);
   return (
     <form onSubmit={onSubmit} className="space-y-5" noValidate>
       <input type="hidden" name="next" value={next ?? ""} />
-      <Field label="Email" htmlFor="email">
-        <Input id="email" name="email" type="email" autoComplete="email" required />
+      <Field label={t("Email")} htmlFor="email">
+        <Input dir="ltr" id="email" name="email" type="email" autoComplete="email" required />
       </Field>
-      <Field label="Password" htmlFor="password">
-        <Input id="password" name="password" type="password" autoComplete="current-password" required />
+      <Field label={t("Password")} htmlFor="password">
+        <Input dir="ltr" id="password" name="password" type="password" autoComplete="current-password" required />
       </Field>
-      <p className="-mt-2 text-right text-[13px]">
+      <p className="-mt-2 text-end text-[13px]">
         <Link href="/forgot-password" className="text-mute hover:text-brass">
-          Forgot your password?
+          {t("Forgot your password?")}
         </Link>
       </p>
-      <FormStatus state={state} />
-      <SubmitButton pending={pending} pendingLabel="Signing in" size="lg" className="w-full">
-        Sign in
+      <FormStatus state={shown} />
+      <SubmitButton pending={pending} pendingLabel={t("Signing in")} size="lg" className="w-full">
+        {t("Sign in")}
       </SubmitButton>
     </form>
   );
@@ -40,52 +57,55 @@ function Sent({ title, message }: { title: string; message: string }) {
   );
 }
 
-export function ForgotPasswordForm() {
+export function ForgotPasswordForm({ lang = "en" }: { lang?: Lang }) {
   const { state, pending, onSubmit } = useActionForm(requestPasswordReset);
-  const message = (state as AuthState)?.message;
-  if (state?.ok && message) return <Sent title="Check your inbox" message={message} />;
+  const { shown, t } = useTranslated(state, lang);
+  const message = shown?.message;
+  if (state?.ok && message) return <Sent title={t("Check your inbox")} message={message} />;
   return (
     <form onSubmit={onSubmit} className="space-y-5" noValidate>
-      <Field label="Email" htmlFor="email">
-        <Input id="email" name="email" type="email" autoComplete="email" required />
+      <Field label={t("Email")} htmlFor="email">
+        <Input dir="ltr" id="email" name="email" type="email" autoComplete="email" required />
       </Field>
-      <FormStatus state={state} />
-      <SubmitButton pending={pending} pendingLabel="Sending" size="lg" className="w-full">
-        Send reset link
+      <FormStatus state={shown} />
+      <SubmitButton pending={pending} pendingLabel={t("Sending")} size="lg" className="w-full">
+        {t("Send reset link")}
       </SubmitButton>
     </form>
   );
 }
 
-export function ResetPasswordForm() {
+export function ResetPasswordForm({ lang = "en" }: { lang?: Lang }) {
   const { state, pending, onSubmit } = useActionForm(updatePassword);
+  const { shown, t } = useTranslated(state, lang);
   return (
     <form onSubmit={onSubmit} className="space-y-5" noValidate>
-      <Field label="New password" htmlFor="password" hint="At least 8 characters.">
-        <Input id="password" name="password" type="password" autoComplete="new-password" minLength={8} required />
+      <Field label={t("New password")} htmlFor="password" hint={t("At least 8 characters.")}>
+        <Input dir="ltr" id="password" name="password" type="password" autoComplete="new-password" minLength={8} required />
       </Field>
-      <Field label="Type it again" htmlFor="confirm">
-        <Input id="confirm" name="confirm" type="password" autoComplete="new-password" minLength={8} required />
+      <Field label={t("Type it again")} htmlFor="confirm">
+        <Input dir="ltr" id="confirm" name="confirm" type="password" autoComplete="new-password" minLength={8} required />
       </Field>
-      <FormStatus state={state} />
-      <SubmitButton pending={pending} pendingLabel="Saving" size="lg" className="w-full">
-        Save new password
+      <FormStatus state={shown} successLabel={t("Saved")} />
+      <SubmitButton pending={pending} pendingLabel={t("Saving")} size="lg" className="w-full">
+        {t("Save new password")}
       </SubmitButton>
     </form>
   );
 }
 
-export function SignUpForm() {
+export function SignUpForm({ lang = "en" }: { lang?: Lang }) {
   const { state, pending, onSubmit } = useActionForm(signUp);
-  const message = (state as AuthState)?.message;
+  const { shown, t } = useTranslated(state, lang);
+  const message = shown?.message;
 
   if (state?.ok && message) {
     return (
       <>
-        <Sent title="Account created" message={message} />
+        <Sent title={t("Account created")} message={message} />
         <p className="mt-4 text-sm">
           <Link href="/forgot-password" className="text-brass hover:underline">
-            Reset your password
+            {t("Reset your password")}
           </Link>
         </p>
       </>
@@ -94,15 +114,15 @@ export function SignUpForm() {
 
   return (
     <form onSubmit={onSubmit} className="space-y-5" noValidate>
-      <Field label="Email" htmlFor="email">
-        <Input id="email" name="email" type="email" autoComplete="email" required />
+      <Field label={t("Email")} htmlFor="email">
+        <Input dir="ltr" id="email" name="email" type="email" autoComplete="email" required />
       </Field>
-      <Field label="Password" htmlFor="password" hint="At least 8 characters.">
-        <Input id="password" name="password" type="password" autoComplete="new-password" minLength={8} required />
+      <Field label={t("Password")} htmlFor="password" hint={t("At least 8 characters.")}>
+        <Input dir="ltr" id="password" name="password" type="password" autoComplete="new-password" minLength={8} required />
       </Field>
-      <FormStatus state={state} />
-      <SubmitButton pending={pending} pendingLabel="Creating account" size="lg" className="w-full">
-        Create account
+      <FormStatus state={shown} />
+      <SubmitButton pending={pending} pendingLabel={t("Creating account")} size="lg" className="w-full">
+        {t("Create account")}
       </SubmitButton>
     </form>
   );

@@ -237,6 +237,8 @@ The receptionist replies in the language of each customer message: English, Arab
 
 Safety checks work in every language. Replies not in English come with an English translation from the model that is checked with the English rules as well as the native ones, and Arabic, Urdu and Hindi digits are read as prices. Fixed replies (fallbacks, "I can't see the diary", the contact request) are written out in all four languages in `src/lib/ai/phrases.ts`; the chat window's text is in `src/lib/i18n/chat-strings.ts`. The phone receptionist still speaks English only.
 
+The public website (homepage, pricing, live demo, demo booking and the sign-in pages) is in English, Arabic, Urdu and Hindi, with a language menu in the header. It starts in the visitor's browser language and remembers their choice in a cookie; Arabic and Urdu read right to left. Pages wrap each sentence in `t("…")`; the translations are in `src/lib/i18n/site-text.ts`, keyed by the English. After changing website text, run `npx tsx scripts/i18n-keys.ts <files>` to list the sentences, and add any new ones (a test fails until every sentence is translated). The owner dashboard, Super Admin and the privacy page stay in English.
+
 Each shop picks its **country** in Business details (United Kingdom or Saudi Arabia). It sets the currency prices are shown and quoted in (£ or SAR) and the local time the assistant uses (London or Riyadh). The price checks accept both, including "ريال".
 
 ### Phone receptionist (testing)

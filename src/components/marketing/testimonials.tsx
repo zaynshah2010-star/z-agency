@@ -1,13 +1,14 @@
 import { BRAND } from "@/lib/brand";
 import { TESTIMONIALS } from "@/lib/testimonials";
+import { englishT, type Translate } from "@/lib/i18n/translate";
 
 /** Renders nothing until there are real testimonials in src/lib/testimonials.ts. */
-export function Testimonials() {
+export function Testimonials({ t = englishT }: { t?: Translate }) {
   if (TESTIMONIALS.length === 0) return null;
   return (
     <section aria-labelledby="testimonials-title" className="border-t border-line py-20">
       <h2 id="testimonials-title" className="type-display text-[26px] text-chalk sm:text-[30px]">
-        From barbershops using {BRAND.name}
+        {t("From barbershops using {brand}", { brand: BRAND.name })}
       </h2>
       <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
         {TESTIMONIALS.map((t) => (

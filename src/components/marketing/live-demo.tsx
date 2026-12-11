@@ -5,6 +5,8 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type R
 import { DEMO_SHOP_NAME, DEMO_SUGGESTIONS, DEMO_WELCOME } from "@/lib/demo/groom-room";
 import { buttonClass } from "@/components/ui/button";
 import { cn, randomId } from "@/lib/utils";
+import type { Lang } from "@/lib/i18n/languages";
+import { translator } from "@/lib/i18n/translate";
 
 type Role = "customer" | "assistant";
 interface Msg {
@@ -64,7 +66,8 @@ export function TryDemoButton({ className, children }: { className?: string; chi
  * The homepage demo. Each question goes to /api/demo-chat, which runs the real receptionist for a
  * fictional shop. The conversation lives in this component only; nothing is saved.
  */
-export function LiveDemo() {
+export function LiveDemo({ lang = "en" }: { lang?: Lang }) {
+  const t = translator(lang);
   const [messages, setMessages] = useState<Msg[]>([{ id: "welcome", role: "assistant", text: DEMO_WELCOME }]);
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
@@ -72,7 +75,7 @@ export function LiveDemo() {
   const [unclearCount, setUnclearCount] = useState(0);
   const logRef = useRef<HTMLDivElement>(null);
   const asked = messages.filter((m) => m.role === "customer").map((m) => m.text);
-  const suggestions = DEMO_SUGGESTIONS.filter((s) => !asked.includes(s));
+  const suggestions = DEMO_SUGGESTIONS.map((s) => t(s)).filter((s) => !asked.includes(s));
 
   useEffect(() => {
     const el = logRef.current;
@@ -91,11 +94,11 @@ export function LiveDemo() {
       const res = await fetch("/api/demo-chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: text, history, unclearCount }),
+        body: JSON.stringify({ message: text, history, unclearCount, lang }),
       });
       const data = (await res.json().catch(() => null)) as { reply?: string; fallback?: boolean; unclearCount?: number; error?: string } | null;
       if (!res.ok || !data?.reply) {
-        setError(data?.error ?? "The demo couldn't answer just now. Please try again.");
+        setError(lang === "en" ? (data?.error ?? t("The demo couldn't answer just now. Please try again.")) : t("The demo couldn't answer just now. Please try again."));
         setMessages((prev) => prev.slice(0, -1));
         setInput(text);
         return;
@@ -107,11 +110,11 @@ export function LiveDemo() {
           id: randomId(),
           role: "assistant",
           text: data.reply!,
-          note: data.fallback ? "The AI is unavailable right now, so this is the backup reply every shop gets." : undefined,
+          note: data.fallback ? t("The AI is unavailable right now, so this is the backup reply every shop gets.") : undefined,
         },
       ]);
     } catch {
-      setError("You appear to be offline. Please try again when you're connected.");
+      setError(t("You appear to be offline. Please try again when you're connected."));
       setMessages((prev) => prev.slice(0, -1));
       setInput(text);
     } finally {
@@ -148,14 +151,14 @@ export function LiveDemo() {
           <h2 id="demo-title" className="truncate text-[15px] font-medium text-chalk">
             {DEMO_SHOP_NAME}
           </h2>
-          <p className="truncate text-[12.5px] text-mute">Fictional barbershop in London</p>
+          <p className="truncate text-[12.5px] text-mute">{t("Fictional barbershop in London")}</p>
         </div>
         <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-brass/40 px-2.5 py-1 text-[12px] font-medium text-brass">
           <span className="h-1.5 w-1.5 rounded-full bg-brass motion-safe:animate-pulse" aria-hidden="true" />
-          Live demo
+          {t("Live demo")}
         </span>
         {messages.length > 1 ? (
-          <button type="button" onClick={reset} className={buttonClass("ghost", "icon", "-mr-1.5 shrink-0")} aria-label="Start the demo again">
+          <button type="button" onClick={reset} className={buttonClass("ghost", "icon", "-me-1.5 shrink-0")} aria-label={t("Start the demo again")}>
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
           </button>
         ) : null}
@@ -164,31 +167,31 @@ export function LiveDemo() {
       <div ref={logRef} role="log" aria-live="polite" aria-relevant="additions" className="h-[340px] space-y-3 overflow-y-auto px-4 py-5 sm:h-[380px] sm:px-5">
         {messages.map((m) =>
           m.role === "customer" ? (
-            <p key={m.id} className="ml-auto w-fit max-w-[85%] whitespace-pre-line rounded-2xl rounded-br-md bg-brass px-3.5 py-2.5 text-[14.5px] leading-relaxed text-ink">
-              <span className="sr-only">You: </span>
+            <p key={m.id} dir="auto" className="ms-auto w-fit max-w-[85%] whitespace-pre-line rounded-2xl rounded-ee-md bg-brass px-3.5 py-2.5 text-[14.5px] leading-relaxed text-ink">
+              <span className="sr-only">{t("You:")} </span>
               {m.text}
             </p>
           ) : (
             <div key={m.id} className="max-w-[88%]">
-              <p className="whitespace-pre-line rounded-2xl rounded-bl-md bg-graphite px-3.5 py-2.5 text-[14.5px] leading-relaxed text-chalk">
-                <span className="sr-only">Receptionist: </span>
-                <Linkified text={m.text} />
+              <p dir="auto" className="whitespace-pre-line rounded-2xl rounded-es-md bg-graphite px-3.5 py-2.5 text-[14.5px] leading-relaxed text-chalk">
+                <span className="sr-only">{t("Receptionist:")} </span>
+                <Linkified text={m.id === "welcome" ? t(m.text) : m.text} />
               </p>
               {m.note ? <p className="mt-1.5 px-1 text-[12px] leading-snug text-mute">{m.note}</p> : null}
             </div>
           ),
         )}
         {pending ? (
-          <p className="flex w-fit items-center gap-2 rounded-2xl rounded-bl-md bg-graphite px-3.5 py-2.5 text-[14px] text-mute">
+          <p className="flex w-fit items-center gap-2 rounded-2xl rounded-es-md bg-graphite px-3.5 py-2.5 text-[14px] text-mute">
             <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
-            Typing
+            {t("Typing")}
           </p>
         ) : null}
       </div>
 
       {suggestions.length > 0 ? (
         <div className="border-t border-line px-4 pt-3 sm:px-5">
-          <p className="sr-only">Suggested questions</p>
+          <p className="sr-only">{t("Suggested questions")}</p>
           <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
             {suggestions.map((s) => (
               <button
@@ -213,7 +216,7 @@ export function LiveDemo() {
         ) : null}
         <div className="flex items-end gap-2 rounded-xl border border-line-strong bg-ink/50 p-1.5 focus-within:border-brass/60">
           <label htmlFor={INPUT_ID} className="sr-only">
-            Ask {DEMO_SHOP_NAME} a question
+            {t("Ask {shop} a question", { shop: DEMO_SHOP_NAME })}
           </label>
           <textarea
             id={INPUT_ID}
@@ -222,15 +225,16 @@ export function LiveDemo() {
             maxLength={MAX}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder="Ask a question"
+            dir="auto"
+            placeholder={t("Ask a question")}
             className="max-h-28 min-h-10 flex-1 resize-none bg-transparent px-2.5 py-2 text-[16px] text-chalk placeholder:text-mute focus:outline-none sm:text-[15px]"
           />
-          <button type="submit" disabled={pending || !input.trim()} className={buttonClass("primary", "icon", "h-10 w-10 shrink-0")} aria-label="Send">
+          <button type="submit" disabled={pending || !input.trim()} className={buttonClass("primary", "icon", "h-10 w-10 shrink-0")} aria-label={t("Send")}>
             {pending ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ArrowUp className="h-4 w-4" aria-hidden="true" />}
           </button>
         </div>
         <p className="mt-2.5 text-[12px] leading-relaxed text-mute">
-          Real Zagency receptionist, made-up shop details. Messages aren't saved, so please don't share personal information.
+          {t("Real Zagency receptionist, made-up shop details. Messages aren't saved, so please don't share personal information.")}
         </p>
       </form>
     </section>

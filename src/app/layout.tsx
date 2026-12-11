@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo } from "next/font/google";
+import { Archivo, Noto_Sans_Arabic, Noto_Sans_Devanagari } from "next/font/google";
 import type { ReactNode } from "react";
 import { BRAND } from "@/lib/brand";
 import { getAppUrl } from "@/lib/env";
@@ -11,6 +11,10 @@ const archivo = Archivo({
   variable: "--font-archivo",
   display: "swap",
 });
+
+// Arabic, Urdu and Hindi text falls back to these (see --font-sans in globals.css).
+const arabic = Noto_Sans_Arabic({ subsets: ["arabic"], variable: "--font-arabic", display: "swap" });
+const devanagari = Noto_Sans_Devanagari({ subsets: ["devanagari"], variable: "--font-devanagari", display: "swap" });
 
 const TITLE = `${BRAND.name}: AI receptionist for UK barbershops`;
 const DESCRIPTION =
@@ -45,7 +49,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en-GB" className={archivo.variable}>
+    <html lang="en-GB" className={`${archivo.variable} ${arabic.variable} ${devanagari.variable}`}>
       <body className="min-h-dvh bg-ink font-sans text-chalk antialiased">{children}</body>
     </html>
   );

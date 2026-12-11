@@ -1,3 +1,4 @@
+import { isLang } from "@/lib/i18n/languages";
 import { NextResponse } from "next/server";
 import { createLlmFromEnv } from "@/lib/ai/llm";
 import { handleCustomerMessage, InputError } from "@/lib/ai/receptionist";
@@ -33,6 +34,8 @@ export async function POST(request: Request) {
   const parsed = validateDemoChatRequest(body);
   if (!parsed.ok) return reply(parsed.status, { error: parsed.error });
   const { message, history, unclearCount } = parsed.value;
+  const chosen = (body as Record<string, unknown>)?.lang;
+  const lang = isLang(chosen) ? chosen : "en";
 
   const db = getSupabaseAdmin();
   const { perVisitor, global } = DEMO_LIMITS;
@@ -48,7 +51,7 @@ export async function POST(request: Request) {
   try {
     const result = await handleCustomerMessage(
       knowledge,
-      { channel: "web", conversationId: DEMO_CONVERSATION_ID, text: message },
+      { channel: "web", conversationId: DEMO_CONVERSATION_ID, text: message, lang },
       {
         llm: createLlmFromEnv(),
         store,
