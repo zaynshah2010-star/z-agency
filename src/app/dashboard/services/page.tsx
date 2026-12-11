@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/ui/panel";
 import { requireArea } from "@/lib/auth/context";
 import { AreaLocked } from "@/components/dashboard/plan-lock";
 import type { ServiceRow } from "@/lib/db/types";
+import { isCountry } from "@/lib/knowledge/country";
 
 export const metadata = { title: "Services & prices" };
 
@@ -20,7 +21,7 @@ export default async function ServicesPage() {
   return (
     <>
       <PageHeader title="Services & prices" description="The assistant quotes these prices exactly and never makes one up." />
-      <ServiceManager services={(data ?? []) as ServiceRow[]} />
+      <ServiceManager services={(data ?? []) as ServiceRow[]} country={isCountry(business.country) ? business.country : "GB"} />
     </>
   );
 }

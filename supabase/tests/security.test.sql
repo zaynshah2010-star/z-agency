@@ -394,4 +394,13 @@ select test.refused($$select public.admin_set_voice_number((select id from ids w
 select test.check((select action from public.admin_audit_entries() limit 1) = 'shop.phone_linked', 'linking a phone number is logged');
 reset role;
 
+-- Country
+set role authenticated;
+select test.as_user('aaaaaaaa-0000-4000-8000-000000000001');
+update public.businesses set country = 'SA' where slug = 'shop-a';
+select test.check((select country from public.businesses where slug = 'shop-a') = 'SA', 'owner can set their shop to Saudi Arabia');
+select test.refused($$update public.businesses set country = 'XX' where slug = 'shop-a'$$, 'only supported countries are accepted');
+update public.businesses set country = 'GB' where slug = 'shop-a';
+reset role;
+
 \echo 'All database security tests passed.'

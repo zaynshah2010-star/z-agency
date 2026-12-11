@@ -150,9 +150,9 @@ export function verifiedAmounts(k: BusinessKnowledge): Set<string> {
   return known;
 }
 
-/** "around £15", "£15-20", "15ish": estimates are never allowed, even of real prices. */
+/** "around £15", "£15-20", "15ish", "about SAR 40": estimates are never allowed, even of real prices. */
 const ESTIMATE_RE =
-  /\b(?:around|about|roughly|approximately|approx|probably|likely|usually|typically|somewhere)\b[^.!?\n]{0,20}(?:£\s?\d|\d+\s?(?:pounds?|quid))|£\s?\d+(?:\.\d{1,2})?\s?(?:-|–|to)\s?£?\s?\d|£\s?\d+\s?ish\b/i;
+  /\b(?:around|about|roughly|approximately|approx|probably|likely|usually|typically|somewhere)\b[^.!?\n]{0,20}(?:(?:£|SAR)\s?\d|\d+\s?(?:pounds?|quid|sar|riyals?))|(?:£|SAR)\s?\d+(?:\.\d{1,2})?\s?(?:-|–|to)\s?(?:£|SAR)?\s?\d|(?:£|SAR)\s?\d+\s?ish\b/i;
 
 function serviceKey(name: string): string {
   return name.replace(/\s*\(.*?\)\s*/g, " ").trim().toLowerCase();

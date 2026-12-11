@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { updateBusiness } from "@/app/dashboard/actions";
 import { FormStatus, SubmitButton, useActionForm } from "@/components/ui/action-form";
-import { Field, Input, inputClass, Textarea } from "@/components/ui/form";
+import { Field, Input, inputClass, Select, Textarea } from "@/components/ui/form";
+import { COUNTRIES, COUNTRY_CODES } from "@/lib/knowledge/country";
 import { Panel } from "@/components/ui/panel";
 import type { BusinessRow } from "@/lib/db/types";
 import { DAY_KEYS, DAY_LABELS, type DayKey, type OpeningHours } from "@/lib/knowledge/types";
@@ -78,6 +79,15 @@ export function BusinessForm({ business, hours, appUrl }: { business: BusinessRo
           </Field>
           <Field label="Chat link" htmlFor="slug" hint={`${appUrl.replace(/^https?:\/\//, "")}/b/…  Changing it breaks old links.`}>
             <Input id="slug" name="slug" defaultValue={business.slug} required maxLength={48} />
+          </Field>
+          <Field label="Country" htmlFor="country" hint="Sets the currency prices are quoted in and the local time the assistant uses." className="sm:col-span-2">
+            <Select id="country" name="country" defaultValue={business.country ?? "GB"}>
+              {COUNTRY_CODES.map((c) => (
+                <option key={c} value={c}>
+                  {COUNTRIES[c].name} ({COUNTRIES[c].currency})
+                </option>
+              ))}
+            </Select>
           </Field>
           <Field label="Address" htmlFor="address" className="sm:col-span-2">
             <Input id="address" name="address" defaultValue={business.address ?? ""} maxLength={300} autoComplete="street-address" placeholder="12 Briggate, Leeds LS1 6HD" />

@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { createBusiness } from "@/app/dashboard/actions";
 import { FormStatus, SubmitButton, useActionForm } from "@/components/ui/action-form";
-import { Field, Input } from "@/components/ui/form";
+import { Field, Input, Select } from "@/components/ui/form";
+import { COUNTRIES, COUNTRY_CODES } from "@/lib/knowledge/country";
 import { slugify } from "@/lib/utils";
 
 export function OnboardingForm({ appUrl }: { appUrl: string }) {
@@ -46,6 +47,15 @@ export function OnboardingForm({ appUrl }: { appUrl: string }) {
           placeholder="fade-and-co"
           maxLength={48}
         />
+      </Field>
+      <Field label="Country" htmlFor="country" hint="Sets the currency for your prices and the assistant's local time.">
+        <Select id="country" name="country" defaultValue="GB">
+          {COUNTRY_CODES.map((c) => (
+            <option key={c} value={c}>
+              {COUNTRIES[c].name} ({COUNTRIES[c].currency})
+            </option>
+          ))}
+        </Select>
       </Field>
       <Field label="Shop phone number" htmlFor="phone" hint="Optional. Shared with customers when the assistant can't help.">
         <Input id="phone" name="phone" type="tel" autoComplete="tel" placeholder="0113 496 0123" maxLength={40} />

@@ -1,3 +1,4 @@
+import { isCountry } from "./country";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { StoreUnavailableError } from "../ai/store";
 import { toAccess, type Access } from "../billing/access";
@@ -42,6 +43,7 @@ export function toKnowledge(
     phone: b.phone,
     email: b.email,
     bookingUrl: b.booking_url,
+    country: isCountry(b.country) ? b.country : "GB",
     openingHours: normalizeOpeningHours(b.opening_hours),
     policies: b.policies,
     humanContact: { name: b.human_contact_name, phone: b.human_contact_phone, email: b.human_contact_email },

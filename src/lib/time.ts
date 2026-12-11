@@ -1,8 +1,8 @@
 const TZ = "Europe/London";
 
-export function formatUkNow(date: Date): string {
+export function formatUkNow(date: Date, timeZone: string = TZ): string {
   return new Intl.DateTimeFormat("en-GB", {
-    timeZone: TZ,
+    timeZone,
     weekday: "long",
     day: "numeric",
     month: "long",

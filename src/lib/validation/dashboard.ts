@@ -1,4 +1,5 @@
 import { isValidTime } from "../knowledge/format";
+import { isCountry, type CountryCode } from "../knowledge/country";
 import { DAY_KEYS, DAY_LABELS, TONES, type OpeningHours, type Tone } from "../knowledge/types";
 import { isAllowedWebhookUrl } from "../handover/notify";
 import { SLUG_RE } from "../utils";
@@ -81,6 +82,11 @@ export function parseOpeningHours(fd: FormData): Parsed<OpeningHours> {
   return { ok: true, value: hours };
 }
 
+function country(fd: FormData): Parsed<CountryCode> {
+  const v = text(fd, "country") || "GB";
+  return isCountry(v) ? { ok: true, value: v } : { ok: false, error: "Choose where your shop is." };
+}
+
 export function parseBusinessForm(fd: FormData) {
   const hours = parseOpeningHours(fd);
   if (!hours.ok) return hours;
@@ -91,6 +97,7 @@ export function parseBusinessForm(fd: FormData) {
     phone: optional(fd, "phone", 40, "Phone number"),
     email: email(fd, "email", "Email"),
     booking_url: httpsUrl(fd, "booking_url", "Booking link"),
+    country: country(fd),
     policies: optional(fd, "policies", 4000, "Policies"),
     human_contact_name: optional(fd, "human_contact_name", 80, "Contact name"),
     human_contact_phone: optional(fd, "human_contact_phone", 40, "Contact phone"),
@@ -106,11 +113,12 @@ export function parseNewBusinessForm(fd: FormData) {
     slug: parseSlug(fd),
     phone: optional(fd, "phone", 40, "Phone number"),
     booking_url: httpsUrl(fd, "booking_url", "Booking link"),
+    country: country(fd),
   });
 }
 
 export function parseServiceForm(fd: FormData) {
-  const priceRaw = text(fd, "price").replace(/^£/, "");
+  const priceRaw = text(fd, "price").replace(/^(?:£|SAR)\s*/i, "");
   let price: number | null = null;
   if (priceRaw) {
     price = Number(priceRaw);

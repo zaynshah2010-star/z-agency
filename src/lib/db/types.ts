@@ -13,6 +13,8 @@ export interface BusinessRow {
   email: string | null;
   opening_hours: unknown;
   booking_url: string | null;
+  /** "GB" or "SA": the shop's currency and local time. */
+  country?: string | null;
   policies: string | null;
   human_contact_name: string | null;
   human_contact_phone: string | null;

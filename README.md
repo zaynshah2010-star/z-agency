@@ -237,6 +237,8 @@ The receptionist replies in the language of each customer message: English, Arab
 
 Safety checks work in every language. Replies not in English come with an English translation from the model that is checked with the English rules as well as the native ones, and Arabic, Urdu and Hindi digits are read as prices. Fixed replies (fallbacks, "I can't see the diary", the contact request) are written out in all four languages in `src/lib/ai/phrases.ts`; the chat window's text is in `src/lib/i18n/chat-strings.ts`. The phone receptionist still speaks English only.
 
+Each shop picks its **country** in Business details (United Kingdom or Saudi Arabia). It sets the currency prices are shown and quoted in (£ or SAR) and the local time the assistant uses (London or Riyadh). The price checks accept both, including "ريال".
+
 ### Phone receptionist (testing)
 
 Callers talk to the same receptionist, with the same rules. Twilio turns speech into text, Zagency writes the reply (checked by the usual guards), and Twilio reads it back in a British voice. Each call is a conversation marked Phone; the caller's number is saved with it.

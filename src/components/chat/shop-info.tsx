@@ -65,7 +65,7 @@ export function ShopInfo({ k }: { k: BusinessKnowledge }) {
           </h2>
           <ul className="mt-2">
             {k.services.map((s) => {
-              const price = formatServicePrice(s);
+              const price = formatServicePrice(s, k.country);
               const meta = [formatDuration(s.durationMinutes), s.description].filter(Boolean).join(". ");
               return (
                 <li key={s.name} className="border-b border-line py-3 last:border-b-0">

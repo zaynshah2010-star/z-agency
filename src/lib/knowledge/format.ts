@@ -1,3 +1,4 @@
+import { formatMoney, type CountryCode } from "./country";
 import { DAY_KEYS, DAY_LABELS, type DayHours, type OpeningHours, type ServiceInfo } from "./types";
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -10,9 +11,9 @@ export function formatGBP(value: number): string {
   return Number.isInteger(value) ? `£${value}` : `£${value.toFixed(2)}`;
 }
 
-export function formatServicePrice(service: Pick<ServiceInfo, "price" | "priceFrom">): string | null {
+export function formatServicePrice(service: Pick<ServiceInfo, "price" | "priceFrom">, country: CountryCode = "GB"): string | null {
   if (service.price === null || service.price === undefined) return null;
-  return `${service.priceFrom ? "from " : ""}${formatGBP(Number(service.price))}`;
+  return `${service.priceFrom ? "from " : ""}${formatMoney(Number(service.price), country)}`;
 }
 
 export function formatDuration(minutes: number | null): string | null {

@@ -10,8 +10,9 @@ import { Field, Input, Textarea } from "@/components/ui/form";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { toNumberOrNull, type ServiceRow } from "@/lib/db/types";
 import { formatDuration, formatServicePrice } from "@/lib/knowledge/format";
+import { currencyLabel, type CountryCode } from "@/lib/knowledge/country";
 
-function ServiceForm({ service, onDone }: { service?: ServiceRow; onDone?: () => void }) {
+function ServiceForm({ service, onDone, country }: { service?: ServiceRow; onDone?: () => void; country: CountryCode }) {
   const { state, pending, onSubmit, formRef } = useActionForm(saveService, { resetOnSuccess: !service, onSuccess: onDone });
   const key = service?.id ?? "new";
   const price = toNumberOrNull(service?.price ?? null);
@@ -23,7 +24,7 @@ function ServiceForm({ service, onDone }: { service?: ServiceRow; onDone?: () =>
         <Field label="Service" htmlFor={`name-${key}`}>
           <Input id={`name-${key}`} name="service_name" defaultValue={service?.service_name} required maxLength={120} placeholder="Skin fade" />
         </Field>
-        <Field label="Price (£)" htmlFor={`price-${key}`}>
+        <Field label={`Price (${currencyLabel(country)})`} htmlFor={`price-${key}`}>
           <Input id={`price-${key}`} name="price" inputMode="decimal" defaultValue={price ?? ""} placeholder="25" className="tnum" />
         </Field>
         <Field label="Minutes" htmlFor={`dur-${key}`}>
@@ -36,7 +37,7 @@ function ServiceForm({ service, onDone }: { service?: ServiceRow; onDone?: () =>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <label className="flex cursor-pointer items-center gap-2 text-[13px] text-soft">
           <input type="checkbox" name="price_from" defaultChecked={service?.price_from} className="h-4 w-4 accent-[var(--color-brass)]" />
-          Price is a starting price (“from £…”)
+          Price is a starting price (“from {currencyLabel(country)}…”)
         </label>
         <div className="flex items-center gap-3">
           <FormStatus state={state} successLabel={service ? "Saved" : "Added"} />
@@ -55,14 +56,14 @@ function ServiceForm({ service, onDone }: { service?: ServiceRow; onDone?: () =>
   );
 }
 
-function ServiceItem({ service }: { service: ServiceRow }) {
+function ServiceItem({ service, country }: { service: ServiceRow; country: CountryCode }) {
   const [editing, setEditing] = useState(false);
-  const price = formatServicePrice({ price: toNumberOrNull(service.price), priceFrom: service.price_from });
+  const price = formatServicePrice({ price: toNumberOrNull(service.price), priceFrom: service.price_from }, country);
 
   if (editing) {
     return (
       <li className="bg-graphite/40 px-5 py-5 sm:px-6">
-        <ServiceForm service={service} onDone={() => setEditing(false)} />
+        <ServiceForm service={service} country={country} onDone={() => setEditing(false)} />
       </li>
     );
   }
@@ -87,11 +88,11 @@ function ServiceItem({ service }: { service: ServiceRow }) {
   );
 }
 
-export function ServiceManager({ services }: { services: ServiceRow[] }) {
+export function ServiceManager({ services, country = "GB" }: { services: ServiceRow[]; country?: CountryCode }) {
   return (
     <div className="space-y-8">
       <Panel title="Add a service">
-        <ServiceForm />
+        <ServiceForm country={country} />
       </Panel>
       <Panel title="Price list" description={`${services.length} ${services.length === 1 ? "service" : "services"}`} bodyClassName="p-0 sm:p-0">
         {services.length === 0 ? (
@@ -101,7 +102,7 @@ export function ServiceManager({ services }: { services: ServiceRow[] }) {
         ) : (
           <ul className="divide-y divide-line">
             {services.map((s) => (
-              <ServiceItem key={s.id} service={s} />
+              <ServiceItem key={s.id} service={s} country={country} />
             ))}
           </ul>
         )}

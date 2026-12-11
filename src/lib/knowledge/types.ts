@@ -1,3 +1,5 @@
+import type { CountryCode } from "./country";
+
 /** Channel-agnostic description of one barbershop. Everything the AI may say comes from here. */
 
 export type Channel = "web" | "whatsapp" | "phone";
@@ -65,4 +67,6 @@ export interface BusinessKnowledge {
   staff: StaffInfo[];
   faqs: FaqInfo[];
   ai: AiSettings;
+  /** Where the shop is: its currency and local time. United Kingdom when not set. */
+  country?: CountryCode;
 }
