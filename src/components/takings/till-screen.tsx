@@ -2,7 +2,9 @@
 
 import { Banknote, CreditCard, LoaderCircle, Plus, RotateCcw, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import { formatMoney, type CountryCode } from "@/lib/knowledge/country";
+import type { CountryCode } from "@/lib/knowledge/country";
+import { Money } from "@/components/ui/money";
+import type { ReactNode } from "react";
 import { isLang, LANG_META, LANGS, type Lang } from "@/lib/i18n/languages";
 import { cn } from "@/lib/utils";
 import type { TillBarber, TillService } from "@/lib/takings/till";
@@ -40,10 +42,10 @@ export function TillScreen({
   const [today, setToday] = useState<Today>(initialToday);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [last, setLast] = useState<{ id: string; text: string; at: number } | null>(null);
+  const [last, setLast] = useState<{ id: string; text: ReactNode; at: number } | null>(null);
   const [pad, setPad] = useState<{ service: TillService | null; value: string } | null>(null);
   const t = T[lang];
-  const money = (n: number) => formatMoney(n, country);
+  const money = (n: number) => <Money value={n} country={country} />;
 
   useEffect(() => {
     try {
@@ -90,7 +92,15 @@ export function TillScreen({
     try {
       const data = await call({ barberId, serviceId: service?.id ?? null, amount, method });
       const name = service?.name ?? t.other;
-      setLast({ id: data!.paymentId!, text: `${t.logged}: ${name} · ${money(data!.amount!)} · ${method === "card" ? t.card : t.cash}`, at: Date.now() });
+      setLast({
+        id: data!.paymentId!,
+        text: (
+          <>
+            {t.logged}: {name} · {money(data!.amount!)} · {method === "card" ? t.card : t.cash}
+          </>
+        ),
+        at: Date.now(),
+      });
       setMethod("card");
       setPad(null);
     } catch (e) {
@@ -130,7 +140,12 @@ export function TillScreen({
           <p className="truncate text-[17px] font-medium text-chalk">{shopName}</p>
           <p className="text-[14px] text-soft" aria-live="polite">
             {(me?.name ?? t.noBarber)} {t.today}: {mine.customers} {t.customers} · {money(mine.total)}
-            {myCommission !== null ? ` · ${t.commission} ${money(myCommission)}` : ""}
+            {myCommission !== null ? (
+              <>
+                {" · "}
+                {t.commission} {money(myCommission)}
+              </>
+            ) : null}
           </p>
         </div>
         <select
@@ -203,7 +218,14 @@ export function TillScreen({
             >
               <span className="text-[17px] font-medium text-chalk">{s.name}</span>
               <span className="text-[14px] text-soft">
-                {s.price === null ? t.amount : `${s.priceFrom ? `${t.from} ` : ""}${money(s.price)}`}
+                {s.price === null ? (
+                  t.amount
+                ) : (
+                  <>
+                    {s.priceFrom ? `${t.from} ` : ""}
+                    {money(s.price)}
+                  </>
+                )}
               </span>
             </button>
           ))}

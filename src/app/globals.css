@@ -53,6 +53,23 @@
   line-height: 1.04;
 }
 
+/* The official Saudi riyal sign (SAMA, 2025). Few system fonts have it yet, so it comes from an
+   open-source font (SIL OFL) that draws it at a private-use code point, and only that one glyph. */
+@font-face {
+  font-family: "Saudi Riyal";
+  src:
+    url("https://cdn.jsdelivr.net/npm/@emran-alhaddad/saudi-riyal-font@1.1.0/fonts/regular/saudi_riyal.woff2") format("woff2"),
+    url("https://cdn.jsdelivr.net/npm/@emran-alhaddad/saudi-riyal-font@1.1.0/fonts/regular/saudi_riyal.woff") format("woff");
+  font-display: block;
+  unicode-range: U+E900;
+}
+.riyal {
+  font-family: "Saudi Riyal";
+  font-style: normal;
+  font-weight: normal;
+  margin-inline-end: 0.12em;
+}
+
 /* Arabic script joins letters, and Urdu and Hindi need taller lines: no tracking, more leading. */
 :where([lang="ar"], [lang="ur"], [lang="hi"]) .type-display {
   letter-spacing: 0;

@@ -9,7 +9,8 @@ import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import { Field, Input, Textarea } from "@/components/ui/form";
 import { EmptyState, Panel } from "@/components/ui/panel";
 import { toNumberOrNull, type ServiceRow } from "@/lib/db/types";
-import { formatDuration, formatServicePrice } from "@/lib/knowledge/format";
+import { formatDuration } from "@/lib/knowledge/format";
+import { ServicePrice } from "@/components/ui/money";
 import { currencyLabel, type CountryCode } from "@/lib/knowledge/country";
 
 function ServiceForm({ service, onDone, country }: { service?: ServiceRow; onDone?: () => void; country: CountryCode }) {
@@ -58,7 +59,8 @@ function ServiceForm({ service, onDone, country }: { service?: ServiceRow; onDon
 
 function ServiceItem({ service, country }: { service: ServiceRow; country: CountryCode }) {
   const [editing, setEditing] = useState(false);
-  const price = formatServicePrice({ price: toNumberOrNull(service.price), priceFrom: service.price_from }, country);
+  const amount = toNumberOrNull(service.price);
+  const price = amount === null ? null : <ServicePrice price={amount} priceFrom={service.price_from} country={country} />;
 
   if (editing) {
     return (

@@ -1,7 +1,8 @@
 import { CalendarCheck, MapPin, Phone } from "lucide-react";
 import { buttonClass } from "@/components/ui/button";
 import { BRAND } from "@/lib/brand";
-import { formatDuration, formatServicePrice, hasAnyHours } from "@/lib/knowledge/format";
+import { formatDuration, hasAnyHours } from "@/lib/knowledge/format";
+import { ServicePrice } from "@/components/ui/money";
 import { DAY_KEYS, DAY_LABELS, type BusinessKnowledge, type DayKey } from "@/lib/knowledge/types";
 
 function todayKey(): DayKey {
@@ -65,7 +66,7 @@ export function ShopInfo({ k }: { k: BusinessKnowledge }) {
           </h2>
           <ul className="mt-2">
             {k.services.map((s) => {
-              const price = formatServicePrice(s, k.country);
+              const price = s.price === null || s.price === undefined ? null : <ServicePrice price={Number(s.price)} priceFrom={Boolean(s.priceFrom)} country={k.country} />;
               const meta = [formatDuration(s.durationMinutes), s.description].filter(Boolean).join(". ");
               return (
                 <li key={s.name} className="border-b border-line py-3 last:border-b-0">

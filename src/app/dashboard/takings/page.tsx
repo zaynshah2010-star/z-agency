@@ -7,7 +7,8 @@ import { ConfirmDelete } from "@/components/ui/confirm-delete";
 import { EmptyState, PageHeader, Panel } from "@/components/ui/panel";
 import { revokeTill } from "@/app/dashboard/actions";
 import { requireArea } from "@/lib/auth/context";
-import { COUNTRIES, formatMoney, isCountry } from "@/lib/knowledge/country";
+import { COUNTRIES, isCountry } from "@/lib/knowledge/country";
+import { Money } from "@/components/ui/money";
 import { dayBounds, isDay, shiftDay, timeIn, todayIn } from "@/lib/takings/day";
 import { summarise, type PaymentRecord } from "@/lib/takings/report";
 
@@ -43,7 +44,7 @@ export default async function TakingsPage({ searchParams }: { searchParams: Prom
     ((staff.data ?? []) as { id: string; commission_percent: number | string | null }[]).map((s) => [s.id, s.commission_percent === null ? null : Number(s.commission_percent)]),
   );
   const summary = summarise(rows, rates);
-  const money = (n: number) => formatMoney(n, country);
+  const money = (n: number) => <Money value={n} country={country} />;
   const dateLabel = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" }).format(new Date(`${day}T12:00:00Z`));
   const activeTills = ((tills.data ?? []) as { id: string; name: string; created_at: string; last_used_at: string | null; revoked_at: string | null }[]).filter((t) => !t.revoked_at);
 
@@ -71,12 +72,12 @@ export default async function TakingsPage({ searchParams }: { searchParams: Prom
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          ["Customers", String(summary.customers)],
+          ["Customers", summary.customers],
           ["Total", money(summary.total)],
           ["Cash", money(summary.cash)],
           ["Card", money(summary.card)],
         ].map(([label, value]) => (
-          <div key={label} className="rounded-2xl border border-line bg-charcoal px-5 py-4">
+          <div key={String(label)} className="rounded-2xl border border-line bg-charcoal px-5 py-4">
             <p className="text-[13px] text-mute">{label}</p>
             <p className="tnum mt-1 text-[24px] font-medium text-chalk">{value}</p>
           </div>
