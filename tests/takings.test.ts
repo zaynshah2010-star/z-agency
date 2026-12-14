@@ -85,6 +85,7 @@ describe("The till", () => {
   const till: TillContext = {
     deviceId: "d1",
     businessId: "b1",
+    slug: "abdullah",
     shopName: "Abdullah Barbers",
     country: "SA",
     timeZone: "Asia/Riyadh",

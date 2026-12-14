@@ -437,4 +437,23 @@ select test.check((select voided_by from public.payments) = 'owner', 'owner can 
 select test.refused($$select public.void_payment('eeeeeeee-0000-4000-8000-00000000000a', 'again')$$, 'a payment is voided once');
 reset role;
 
+-- Feedback
+set role service_role;
+insert into public.feedback (business_id, staff_name, rating, comment)
+  select id, 'Ahmed', 2, 'Waited too long' from public.businesses where slug = 'shop-a';
+reset role;
+set role authenticated;
+select test.as_user('bbbbbbbb-0000-4000-8000-000000000002');
+select test.check((select count(*) from public.feedback) = 0, 'another owner cannot see feedback');
+select test.as_user('aaaaaaaa-0000-4000-8000-000000000001');
+select test.check((select count(*) from public.feedback) = 1, 'owner sees their feedback');
+select test.refused($$update public.feedback set rating = 5$$, 'owner cannot change a rating');
+select test.refused($$delete from public.feedback$$, 'owner cannot delete feedback');
+update public.feedback set read_at = now();
+select test.check((select read_at is not null from public.feedback), 'owner can mark feedback read');
+select test.refused($$insert into public.feedback (business_id, rating) select id, 5 from public.businesses where slug = 'shop-a'$$, 'owner cannot post feedback for themselves');
+update public.businesses set review_url = 'https://g.page/r/example/review' where slug = 'shop-a';
+select test.refused($$update public.businesses set review_url = 'javascript:alert(1)' where slug = 'shop-a'$$, 'review link must be https');
+reset role;
+
 \echo 'All database security tests passed.'

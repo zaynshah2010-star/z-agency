@@ -249,6 +249,10 @@ The Takings page shows the day's customers, cash and card, each barber's totals 
 
 The till has no login: the link is the key. Only its SHA-256 is stored, it can be turned off from Takings, and every till write goes through `/api/till/[token]` with the service role. Owners can read payments and cancel them through `void_payment`, but can't write or edit them. Commission is set per person under Business info and is never given to the assistant.
 
+### Customer feedback (testing)
+
+After each payment the till offers a **Feedback** QR code. The customer scans it on their own phone, picks 1 to 5 stars (in English, Arabic, Urdu or Hindi) and can leave a comment; the rating is tied to that visit and its barber, once. A shop-wide link (shown with its QR on the Takings page, for a counter card or NFC tag) lets customers rate any visit and pick their barber. Customers who give 4 or 5 stars are invited to leave a Google review, if the owner adds the shop's review link under Business info. Ratings appear on the Takings page and in the end-of-day report, unhappy ones first. Customers write only through `/api/feedback` (rate limited); owners can read ratings but not change or delete them.
+
 ### Phone receptionist (testing)
 
 Callers talk to the same receptionist, with the same rules. Twilio turns speech into text, Zagency writes the reply (checked by the usual guards), and Twilio reads it back in a British voice. Each call is a conversation marked Phone; the caller's number is saved with it.

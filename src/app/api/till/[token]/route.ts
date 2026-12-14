@@ -1,4 +1,6 @@
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { getAppUrl } from "@/lib/env";
+import { qrSvg } from "@/lib/qr";
 import { rateLimit } from "@/lib/rate-limit";
 import { loadTill, parsePaymentInput, recordPayment, todayByBarber, undoPayment } from "@/lib/takings/till";
 
@@ -36,5 +38,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
   if (!parsed.ok) return json(400, { error: parsed.error });
   const saved = await recordPayment(db, till, parsed.value);
   if (!saved.ok) return json(400, { error: saved.error });
-  return json(200, { ok: true, paymentId: saved.id, amount: saved.amount, service: saved.service, today: await todayByBarber(db, till) });
+  const feedbackUrl = `${getAppUrl()}/feedback/${till.slug}?p=${saved.id}`;
+  const feedbackQr = await qrSvg(feedbackUrl).catch(() => null);
+  return json(200, { ok: true, paymentId: saved.id, amount: saved.amount, service: saved.service, feedbackQr, today: await todayByBarber(db, till) });
 }

@@ -81,20 +81,36 @@ export function summarise(payments: PaymentRecord[], commissions: Map<string, nu
 
 const WORDS: Record<Lang, {
   title: string; customers: string; total: string; cash: string; card: string; byBarber: string; topServices: string;
-  voided: string; none: string; commission: string; byOwner: string; onTill: string;
+  voided: string; none: string; commission: string; byOwner: string; onTill: string; feedback: string; low: string;
 }> = {
-  en: { title: "End-of-day report", customers: "Customers", total: "Total", cash: "Cash", card: "Card", byBarber: "By barber", topServices: "Top services", voided: "Cancelled payments", none: "No payments logged today.", commission: "commission", byOwner: "by owner", onTill: "on the till" },
-  ar: { title: "تقرير نهاية اليوم", customers: "العملاء", total: "الإجمالي", cash: "نقدًا", card: "بطاقة", byBarber: "حسب الحلاق", topServices: "أكثر الخدمات", voided: "مدفوعات ملغاة", none: "لم تُسجّل أي مدفوعات اليوم.", commission: "عمولة", byOwner: "من المالك", onTill: "من الجهاز" },
-  ur: { title: "دن کے اختتام کی رپورٹ", customers: "گاہک", total: "کل", cash: "نقد", card: "کارڈ", byBarber: "حجام کے حساب سے", topServices: "سب سے زیادہ سروسز", voided: "منسوخ ادائیگیاں", none: "آج کوئی ادائیگی درج نہیں ہوئی۔", commission: "کمیشن", byOwner: "مالک نے", onTill: "ڈیوائس پر" },
-  hi: { title: "दिन के अंत की रिपोर्ट", customers: "ग्राहक", total: "कुल", cash: "नकद", card: "कार्ड", byBarber: "नाई के हिसाब से", topServices: "सबसे ज़्यादा सेवाएँ", voided: "रद्द भुगतान", none: "आज कोई भुगतान दर्ज नहीं हुआ।", commission: "कमीशन", byOwner: "मालिक ने", onTill: "डिवाइस पर" },
+  en: { title: "End-of-day report", customers: "Customers", total: "Total", cash: "Cash", card: "Card", byBarber: "By barber", topServices: "Top services", voided: "Cancelled payments", none: "No payments logged today.", commission: "commission", byOwner: "by owner", onTill: "on the till", feedback: "Customer feedback", low: "Unhappy customers" },
+  ar: { title: "تقرير نهاية اليوم", customers: "العملاء", total: "الإجمالي", cash: "نقدًا", card: "بطاقة", byBarber: "حسب الحلاق", topServices: "أكثر الخدمات", voided: "مدفوعات ملغاة", none: "لم تُسجّل أي مدفوعات اليوم.", commission: "عمولة", byOwner: "من المالك", onTill: "من الجهاز", feedback: "تقييم العملاء", low: "عملاء غير راضين" },
+  ur: { title: "دن کے اختتام کی رپورٹ", customers: "گاہک", total: "کل", cash: "نقد", card: "کارڈ", byBarber: "حجام کے حساب سے", topServices: "سب سے زیادہ سروسز", voided: "منسوخ ادائیگیاں", none: "آج کوئی ادائیگی درج نہیں ہوئی۔", commission: "کمیشن", byOwner: "مالک نے", onTill: "ڈیوائس پر", feedback: "گاہکوں کی رائے", low: "ناراض گاہک" },
+  hi: { title: "दिन के अंत की रिपोर्ट", customers: "ग्राहक", total: "कुल", cash: "नकद", card: "कार्ड", byBarber: "नाई के हिसाब से", topServices: "सबसे ज़्यादा सेवाएँ", voided: "रद्द भुगतान", none: "आज कोई भुगतान दर्ज नहीं हुआ।", commission: "कमीशन", byOwner: "मालिक ने", onTill: "डिवाइस पर", feedback: "ग्राहकों का फ़ीडबैक", low: "नाराज़ ग्राहक" },
 };
 
 /** The report as one WhatsApp-ready message. */
-export function reportText(s: DaySummary, opts: { shopName: string; dateLabel: string; country: CountryCode; lang?: Lang }): string {
+export interface ReportFeedback {
+  count: number;
+  average: number | null;
+  low: { staff_name: string | null; rating: number; comment: string | null }[];
+}
+
+export function reportText(s: DaySummary, opts: { shopName: string; dateLabel: string; country: CountryCode; lang?: Lang; feedback?: ReportFeedback }): string {
   const w = WORDS[opts.lang ?? "en"];
   const m = (n: number) => formatMoney(n, opts.country);
   const lines = [`*${w.title}*`, `${opts.shopName} · ${opts.dateLabel}`, ""];
-  if (s.customers === 0 && s.voids.length === 0) return [...lines, w.none].join("\n");
+  const fb = opts.feedback;
+  const feedbackLines = (): string[] => {
+    if (!fb || fb.count === 0) return [];
+    const out = ["", `*${w.feedback}*: ${fb.average} ★ (${fb.count})`];
+    if (fb.low.length > 0) {
+      out.push(`${w.low}: ${fb.low.length}`);
+      for (const f of fb.low.slice(0, 5)) out.push(`${"★".repeat(f.rating)} ${f.staff_name ?? ""}${f.comment ? ` – “${f.comment.slice(0, 140)}”` : ""}`.trim());
+    }
+    return out;
+  };
+  if (s.customers === 0 && s.voids.length === 0) return [...lines, w.none, ...feedbackLines()].join("\n");
   lines.push(`${w.customers}: ${s.customers}`, `${w.total}: ${m(s.total)}`, `${w.cash}: ${m(s.cash)} · ${w.card}: ${m(s.card)}`);
   if (s.barbers.length > 0) {
     lines.push("", `*${w.byBarber}*`);
@@ -110,5 +126,6 @@ export function reportText(s: DaySummary, opts: { shopName: string; dateLabel: s
     lines.push("", `*${w.voided}: ${s.voids.length}*`);
     for (const v of s.voids) lines.push(`${v.name}: ${v.service} ${m(v.amount)} (${v.by === "owner" ? w.byOwner : w.onTill}${v.reason ? `: ${v.reason}` : ""})`);
   }
+  lines.push(...feedbackLines());
   return lines.join("\n");
 }

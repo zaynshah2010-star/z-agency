@@ -101,6 +101,14 @@ export function BusinessForm({ business, hours, appUrl }: { business: BusinessRo
           <Field label="Booking link" htmlFor="booking_url" hint="The assistant shares this whenever someone wants to book." className="sm:col-span-2">
             <Input id="booking_url" name="booking_url" type="url" inputMode="url" defaultValue={business.booking_url ?? ""} placeholder="https://" />
           </Field>
+          <Field
+            label="Google review link"
+            htmlFor="review_url"
+            hint="Optional. Customers who rate their visit 4 or 5 stars are invited to leave a review here."
+            className="sm:col-span-2"
+          >
+            <Input id="review_url" name="review_url" type="url" inputMode="url" defaultValue={business.review_url ?? ""} placeholder="https://g.page/r/…/review" />
+          </Field>
         </div>
       </Panel>
 

@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/form";
 import { buttonClass } from "@/components/ui/button";
 import type { CountryCode } from "@/lib/knowledge/country";
 import { LANG_META, LANGS, type Lang } from "@/lib/i18n/languages";
-import { reportText, type DaySummary } from "@/lib/takings/report";
+import { reportText, type DaySummary, type ReportFeedback } from "@/lib/takings/report";
 
 /** Makes a till link and shows it once. */
 export function NewTillForm() {
@@ -63,9 +63,21 @@ export function VoidPaymentForm({ id }: { id: string }) {
 }
 
 /** The end-of-day report, in the language the owner wants, ready to copy or send on WhatsApp. */
-export function ReportCard({ summary, shopName, dateLabel, country }: { summary: DaySummary; shopName: string; dateLabel: string; country: CountryCode }) {
+export function ReportCard({
+  summary,
+  shopName,
+  dateLabel,
+  country,
+  feedback,
+}: {
+  summary: DaySummary;
+  shopName: string;
+  dateLabel: string;
+  country: CountryCode;
+  feedback?: ReportFeedback;
+}) {
   const [lang, setLang] = useState<Lang>("en");
-  const text = useMemo(() => reportText(summary, { shopName, dateLabel, country, lang }), [summary, shopName, dateLabel, country, lang]);
+  const text = useMemo(() => reportText(summary, { shopName, dateLabel, country, lang, feedback }), [summary, shopName, dateLabel, country, lang, feedback]);
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">

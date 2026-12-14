@@ -23,6 +23,7 @@ export interface TillBarber {
 export interface TillContext {
   deviceId: string;
   businessId: string;
+  slug: string;
   shopName: string;
   country: CountryCode;
   timeZone: string;
@@ -42,16 +43,17 @@ export async function loadTill(db: SupabaseClient, token: unknown): Promise<Till
   if (device.error || !d || d.revoked_at) return null;
 
   const [shop, services, staff] = await Promise.all([
-    db.from("businesses").select("business_name, country, suspended").eq("id", d.business_id).maybeSingle(),
+    db.from("businesses").select("slug, business_name, country, suspended").eq("id", d.business_id).maybeSingle(),
     db.from("services").select("id, service_name, price, price_from").eq("business_id", d.business_id).order("sort_order").order("created_at"),
     db.from("staff").select("id, name, commission_percent").eq("business_id", d.business_id).order("created_at"),
   ]);
-  const s = shop.data as { business_name: string; country: string | null; suspended: boolean } | null;
+  const s = shop.data as { slug: string; business_name: string; country: string | null; suspended: boolean } | null;
   if (!s || s.suspended) return null;
   const country = isCountry(s.country) ? s.country : "GB";
   return {
     deviceId: d.id,
     businessId: d.business_id,
+    slug: s.slug,
     shopName: s.business_name,
     country,
     timeZone: COUNTRIES[country].timeZone,

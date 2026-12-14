@@ -97,6 +97,7 @@ export function parseBusinessForm(fd: FormData) {
     phone: optional(fd, "phone", 40, "Phone number"),
     email: email(fd, "email", "Email"),
     booking_url: httpsUrl(fd, "booking_url", "Booking link"),
+    review_url: httpsUrl(fd, "review_url", "Google review link"),
     country: country(fd),
     policies: optional(fd, "policies", 4000, "Policies"),
     human_contact_name: optional(fd, "human_contact_name", 80, "Contact name"),

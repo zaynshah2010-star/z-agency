@@ -1,4 +1,8 @@
-import { ChevronLeft, ChevronRight, Wallet } from "lucide-react";
+import { ChevronLeft, ChevronRight, Star, Wallet } from "lucide-react";
+import { CopyField } from "@/components/ui/copy-button";
+import { getAppUrl } from "@/lib/env";
+import { summariseFeedback, type FeedbackRecord } from "@/lib/feedback/service";
+import { qrSvg } from "@/lib/qr";
 import Link from "next/link";
 import { AreaLocked } from "@/components/dashboard/plan-lock";
 import { NewTillForm, ReportCard, VoidPaymentForm } from "@/components/takings/owner-tools";
@@ -26,7 +30,7 @@ export default async function TakingsPage({ searchParams }: { searchParams: Prom
   const day = isDay(date) && date <= today ? date : today;
   const { start, end } = dayBounds(day, timeZone);
 
-  const [payments, staff, tills] = await Promise.all([
+  const [payments, staff, tills, feedback] = await Promise.all([
     supabase
       .from("payments")
       .select("id, staff_id, staff_name, service_name, amount, method, created_at, voided_at, void_reason, voided_by")
@@ -36,7 +40,18 @@ export default async function TakingsPage({ searchParams }: { searchParams: Prom
       .order("created_at", { ascending: false }),
     supabase.from("staff").select("id, commission_percent").eq("business_id", business.id),
     supabase.from("till_devices").select("id, name, created_at, last_used_at, revoked_at").eq("business_id", business.id).order("created_at"),
+    supabase
+      .from("feedback")
+      .select("id, staff_name, rating, comment, created_at, read_at")
+      .eq("business_id", business.id)
+      .gte("created_at", start.toISOString())
+      .lt("created_at", end.toISOString())
+      .order("created_at", { ascending: false }),
   ]);
+  const feedbackRows = (feedback.data ?? []) as FeedbackRecord[];
+  const fb = summariseFeedback(feedbackRows);
+  const shopFeedbackUrl = `${getAppUrl()}/feedback/${business.slug}`;
+  const shopFeedbackQr = await qrSvg(shopFeedbackUrl).catch(() => null);
   if (payments.error) throw new Error(payments.error.message);
 
   const rows = (payments.data ?? []) as PaymentRecord[];
@@ -150,7 +165,49 @@ export default async function TakingsPage({ searchParams }: { searchParams: Prom
 
         <div className="space-y-6">
           <Panel title="End-of-day report" description="Send it to yourself or a partner on WhatsApp. Automatic sending comes with the WhatsApp receptionist.">
-            <ReportCard summary={summary} shopName={business.business_name} dateLabel={dateLabel} country={country} />
+            <ReportCard summary={summary} shopName={business.business_name} dateLabel={dateLabel} country={country} feedback={fb} />
+          </Panel>
+
+          <Panel
+            title="Customer feedback"
+            description={fb.count > 0 ? `${fb.count} rating${fb.count === 1 ? "" : "s"}, average ${fb.average} out of 5.` : "After each payment, the barber can show the customer a QR code to rate their visit."}
+          >
+            {feedbackRows.length === 0 ? (
+              <p className="text-sm text-mute">No feedback this day.</p>
+            ) : (
+              <ul className="divide-y divide-line">
+                {feedbackRows.map((f) => (
+                  <li key={f.id} className="py-3">
+                    <div className="flex items-center gap-3 text-[14px]">
+                      <span className={`inline-flex items-center gap-0.5 ${f.rating <= 2 ? "text-ember" : "text-brass"}`} aria-label={`${f.rating} out of 5`}>
+                        {Array.from({ length: 5 }, (_, i) => (
+                          <Star key={i} className={`h-4 w-4 ${i < f.rating ? "fill-current" : "opacity-30"}`} aria-hidden="true" />
+                        ))}
+                      </span>
+                      <span className="text-soft">{f.staff_name ?? "No barber"}</span>
+                      <span className="ms-auto text-[12.5px] text-mute">{timeIn(f.created_at, timeZone)}</span>
+                    </div>
+                    {f.comment ? (
+                      <p dir="auto" className="mt-1 text-[14px] leading-relaxed text-chalk">
+                        {f.comment}
+                      </p>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+
+          <Panel title="Shop feedback card" description="Print this QR or write the link to an NFC card for the counter. Customers can rate any visit and pick their barber.">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+              {shopFeedbackQr ? (
+                // Made on our server from the shop's own link; no user text inside.
+                <div className="w-36 shrink-0 rounded-xl bg-white p-2 [&_svg]:h-auto [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: shopFeedbackQr }} />
+              ) : null}
+              <div className="min-w-0 flex-1">
+                <CopyField value={shopFeedbackUrl} label="Copy link" />
+              </div>
+            </div>
           </Panel>
 
           <Panel title="Top services">
