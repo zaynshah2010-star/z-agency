@@ -151,10 +151,20 @@ export function parseFaqForm(fd: FormData) {
   });
 }
 
+function commission(fd: FormData): Parsed<number | null> {
+  const v = text(fd, "commission_percent").replace(/%$/, "").trim();
+  if (!v) return { ok: true, value: null };
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 && n <= 100 && Math.round(n * 100) === n * 100
+    ? { ok: true, value: n }
+    : { ok: false, error: "Commission is a percentage from 0 to 100." };
+}
+
 export function parseStaffForm(fd: FormData) {
   return collect({
     name: required(fd, "name", 80, "Name"),
     role: optional(fd, "role", 120, "Role"),
+    commission_percent: commission(fd),
   });
 }
 

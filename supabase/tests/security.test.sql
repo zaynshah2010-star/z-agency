@@ -403,4 +403,38 @@ select test.refused($$update public.businesses set country = 'XX' where slug = '
 update public.businesses set country = 'GB' where slug = 'shop-a';
 reset role;
 
+-- Takings
+select id as shop_a_id from public.businesses where slug = 'shop-a' \gset
+set role authenticated;
+select test.as_user('aaaaaaaa-0000-4000-8000-000000000001');
+insert into public.till_devices (business_id, name, token_hash)
+  select id, 'Front desk', repeat('a', 64) from public.businesses where slug = 'shop-a';
+select test.check((select count(*) from public.till_devices) = 1, 'owner sees their own till');
+select test.refused($$select token_hash from public.till_devices$$, 'owner cannot read the till token hash');
+select test.refused($$insert into public.payments (business_id, service_name, amount, method)
+  select id, 'Fade', 50, 'cash' from public.businesses where slug = 'shop-a'$$, 'owner cannot write payments directly');
+select test.as_user('bbbbbbbb-0000-4000-8000-000000000002');
+select test.check((select count(*) from public.till_devices) = 0, 'another owner cannot see the till');
+select test.refused(format($$insert into public.till_devices (business_id, name, token_hash) values (%L, 'Sneaky', repeat('b', 64))$$, :'shop_a_id'), 'owner cannot add a till to another shop');
+reset role;
+
+set role service_role;
+insert into public.payments (id, business_id, staff_name, service_name, amount, method)
+  select 'eeeeeeee-0000-4000-8000-00000000000a', id, 'Ahmed', 'Skin fade', 60, 'cash' from public.businesses where slug = 'shop-a';
+reset role;
+
+set role authenticated;
+select test.as_user('bbbbbbbb-0000-4000-8000-000000000002');
+select test.check((select count(*) from public.payments) = 0, 'another owner cannot see payments');
+select test.refused($$select public.void_payment('eeeeeeee-0000-4000-8000-00000000000a', 'not mine')$$, 'another owner cannot void a payment');
+select test.as_user('aaaaaaaa-0000-4000-8000-000000000001');
+select test.check((select count(*) from public.payments) = 1, 'owner sees their payments');
+select test.refused($$update public.payments set amount = 1$$, 'owner cannot change a payment');
+select test.refused($$delete from public.payments$$, 'owner cannot delete a payment');
+select test.refused($$select public.void_payment('eeeeeeee-0000-4000-8000-00000000000a', 'x')$$, 'voiding needs a reason');
+select public.void_payment('eeeeeeee-0000-4000-8000-00000000000a', 'Wrong service');
+select test.check((select voided_by from public.payments) = 'owner', 'owner can void with a reason, and it stays on record');
+select test.refused($$select public.void_payment('eeeeeeee-0000-4000-8000-00000000000a', 'again')$$, 'a payment is voided once');
+reset role;
+
 \echo 'All database security tests passed.'

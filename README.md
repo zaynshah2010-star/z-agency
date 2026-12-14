@@ -241,6 +241,14 @@ The public website (homepage, pricing, live demo, demo booking and the sign-in p
 
 Each shop picks its **country** in Business details (United Kingdom or Saudi Arabia). It sets the currency prices are shown and quoted in (£ or SAR) and the local time the assistant uses (London or Riyadh). The price checks accept both, including "ريال".
 
+### Takings (testing)
+
+For owners who want to know what the shop takes each day. In **Takings**, the owner creates a till link and opens it on the shop's tablet or phone (add it to the home screen). Barbers pick their name, choose card or cash (card is the default), and tap the service: one tap for a fixed price, or type the amount for "from" prices and Other. The price of a fixed-price service always comes from the owner's list, not from the tablet. The barber sees his customers, takings and commission for the day, and can undo a payment for two minutes; after that only the owner can cancel it, with a reason. Cancelled payments stay on record and show in the report.
+
+The Takings page shows the day's customers, cash and card, each barber's totals and commission, top services and every payment, and builds an end-of-day report in English, Arabic, Urdu or Hindi to send on WhatsApp (sent by the owner for now; automatic once the WhatsApp receptionist is live). Days follow the shop's own time zone.
+
+The till has no login: the link is the key. Only its SHA-256 is stored, it can be turned off from Takings, and every till write goes through `/api/till/[token]` with the service role. Owners can read payments and cancel them through `void_payment`, but can't write or edit them. Commission is set per person under Business info and is never given to the assistant.
+
 ### Phone receptionist (testing)
 
 Callers talk to the same receptionist, with the same rules. Twilio turns speech into text, Zagency writes the reply (checked by the usual guards), and Twilio reads it back in a British voice. Each call is a conversation marked Phone; the caller's number is saved with it.

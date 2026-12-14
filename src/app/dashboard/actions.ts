@@ -7,6 +7,8 @@ import { HANDOVER_STATUSES, type HandoverStatus } from "@/lib/ai/types";
 import type { DashboardArea } from "@/lib/billing/access";
 import { ActionRefused, getOwnerContext, requireOwnerAction } from "@/lib/auth/context";
 import { isUuid } from "@/lib/utils";
+import { hashTillToken, newTillToken } from "@/lib/takings/token";
+import { getAppUrl } from "@/lib/env";
 import {
   parseAiSettingsForm,
   parseBusinessForm,
@@ -202,4 +204,45 @@ export async function updateHandoverStatus(fd: FormData): Promise<void> {
       .eq("business_id", business.id);
   }
   revalidatePath("/dashboard", "layout");
+}
+
+// ---------------------------------------------------------------- takings
+
+export type TillLinkState = (ActionState & { link?: string }) | undefined;
+
+/** Makes a link for a shop tablet. The link is shown once; only its hash is stored. */
+export async function createTill(_prev: TillLinkState, fd: FormData): Promise<TillLinkState> {
+  const o = await owner("takings");
+  if (!o.ok) return o.state;
+  const { supabase, business } = o;
+  const name = String(fd.get("name") ?? "").trim() || "Shop tablet";
+  if (name.length > 60) return failure("Keep the name under 60 characters.");
+  const token = newTillToken();
+  const { error } = await supabase.from("till_devices").insert({ business_id: business.id, name, token_hash: hashTillToken(token) });
+  if (error) return failure("Couldn't create the till link. Try again.");
+  revalidatePath("/dashboard/takings");
+  return { ok: true, at: Date.now(), link: `${getAppUrl()}/till/${token}` };
+}
+
+export async function revokeTill(fd: FormData): Promise<void> {
+  const o = await ownerOrNull("takings");
+  if (!o) return;
+  const id = fd.get("id");
+  if (!isUuid(id)) return;
+  await o.supabase.from("till_devices").update({ revoked_at: new Date().toISOString() }).eq("id", id).eq("business_id", o.business.id);
+  revalidatePath("/dashboard/takings");
+}
+
+/** Cancels a payment. It stays on record, marked cancelled with the reason, and leaves the totals. */
+export async function voidPayment(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const o = await owner("takings");
+  if (!o.ok) return o.state;
+  const id = fd.get("id");
+  if (!isUuid(id)) return failure("Unknown payment.");
+  const reason = String(fd.get("reason") ?? "").trim();
+  if (reason.length < 3) return failure("Give a short reason, for example “wrong service”.");
+  const { error } = await o.supabase.rpc("void_payment", { p_payment_id: id, p_reason: reason.slice(0, 200) });
+  if (error) return failure(error.code === "P0002" ? "That payment was already cancelled." : "Couldn't cancel it. Try again.");
+  revalidatePath("/dashboard/takings");
+  return success();
 }

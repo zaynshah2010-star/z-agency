@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Store,
+  Wallet,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -27,6 +28,7 @@ const NAV = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/dashboard/conversations", label: "Conversations", icon: MessagesSquare },
   { href: "/dashboard/handovers", label: "Handovers", icon: LifeBuoy },
+  { href: "/dashboard/takings", label: "Takings", icon: Wallet },
   { href: "/dashboard/business", label: "Business info", icon: Store },
   { href: "/dashboard/services", label: "Services & prices", icon: Scissors },
   { href: "/dashboard/faqs", label: "FAQs", icon: CircleHelp },

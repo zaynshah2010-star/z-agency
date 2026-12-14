@@ -97,12 +97,13 @@ export function canStartConversation(access: Access): { ok: true } | { ok: false
 
 /* ---------- dashboard areas ---------- */
 
-export type DashboardArea = "overview" | "business" | "services" | "faqs" | "ai_settings" | "conversations" | "handovers" | "package";
+export type DashboardArea = "overview" | "business" | "services" | "faqs" | "ai_settings" | "conversations" | "handovers" | "takings" | "package";
 
 export const AREA_HREF: Record<DashboardArea, string> = {
   overview: "/dashboard",
   conversations: "/dashboard/conversations",
   handovers: "/dashboard/handovers",
+  takings: "/dashboard/takings",
   business: "/dashboard/business",
   services: "/dashboard/services",
   faqs: "/dashboard/faqs",
@@ -116,9 +117,9 @@ export const AREA_HREF: Record<DashboardArea, string> = {
  */
 const AREAS: Record<SubscriptionStatus, DashboardArea[]> = {
   onboarding: ["overview", "business", "services", "faqs", "ai_settings", "package"],
-  trialing: ["overview", "business", "services", "faqs", "ai_settings", "conversations", "handovers", "package"],
-  active: ["overview", "business", "services", "faqs", "ai_settings", "conversations", "handovers", "package"],
-  cancelled: ["overview", "business", "services", "faqs", "ai_settings", "conversations", "handovers", "package"],
+  trialing: ["overview", "business", "services", "faqs", "ai_settings", "conversations", "handovers", "takings", "package"],
+  active: ["overview", "business", "services", "faqs", "ai_settings", "conversations", "handovers", "takings", "package"],
+  cancelled: ["overview", "business", "services", "faqs", "ai_settings", "conversations", "handovers", "takings", "package"],
   past_due: ["overview", "business", "package"],
   expired: ["overview", "business", "package"],
 };

@@ -56,6 +56,8 @@ export interface StaffRow {
   business_id: string;
   name: string;
   role: string | null;
+  /** Percent of each customer's payment the barber earns, if the shop pays commission. */
+  commission_percent?: number | string | null;
 }
 
 export interface FaqRow {
