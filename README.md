@@ -253,6 +253,8 @@ The till has no login: the link is the key. Only its SHA-256 is stored, it can b
 
 After each payment the till offers a **Feedback** QR code. The customer scans it on their own phone, picks 1 to 5 stars (in English, Arabic, Urdu or Hindi) and can leave a comment; the rating is tied to that visit and its barber, once. A shop-wide link (shown with its QR on the Takings page, for a counter card or NFC tag) lets customers rate any visit and pick their barber. Customers who give 4 or 5 stars are invited to leave a Google review, if the owner adds the shop's review link under Business info. Ratings appear on the Takings page and in the end-of-day report, unhappy ones first. Customers write only through `/api/feedback` (rate limited); owners can read ratings but not change or delete them.
 
+**Voice notes.** Customers can also record up to a minute on the feedback page (their phone asks before the microphone is used; the stars and comment still work if they say no). The file is checked to be real audio, stored in the private `feedback-voice` bucket (no storage policies, so only the server can read or write it) and played on the Takings page through a one-hour signed link. If `GROQ_API_KEY` is set, Groq's Whisper adds a text version after the customer has their reply; unhappy voice notes show in the end-of-day report as text.
+
 ### Phone receptionist (testing)
 
 Callers talk to the same receptionist, with the same rules. Twilio turns speech into text, Zagency writes the reply (checked by the usual guards), and Twilio reads it back in a British voice. Each call is a conversation marked Phone; the caller's number is saved with it.

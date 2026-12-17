@@ -454,6 +454,12 @@ select test.check((select read_at is not null from public.feedback), 'owner can 
 select test.refused($$insert into public.feedback (business_id, rating) select id, 5 from public.businesses where slug = 'shop-a'$$, 'owner cannot post feedback for themselves');
 update public.businesses set review_url = 'https://g.page/r/example/review' where slug = 'shop-a';
 select test.refused($$update public.businesses set review_url = 'javascript:alert(1)' where slug = 'shop-a'$$, 'review link must be https');
+select test.refused($$update public.feedback set voice_transcript = 'made up'$$, 'owner cannot write a voice note''s text');
+select test.refused($$update public.feedback set voice_path = 'x'$$, 'owner cannot point feedback at another file');
+reset role;
+set role service_role;
+select test.refused($$update public.feedback set voice_path = '../other-shop/secret.webm', voice_seconds = 5$$, 'voice note paths must be shop/feedback ids');
+select test.refused($$update public.feedback set voice_path = 'aaaaaaaa-0000-4000-8000-000000000001/bbbbbbbb-0000-4000-8000-000000000002.webm', voice_seconds = 61$$, 'voice notes are a minute at most');
 reset role;
 
 \echo 'All database security tests passed.'

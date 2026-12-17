@@ -71,6 +71,11 @@ export default function PrivacyPage() {
               details they give, so you can follow up.
             </li>
             <li>
+              <strong>Customer feedback.</strong> Star ratings, comments and optional voice notes that customers leave after a visit, with the
+              barber's name, so the shop owner can read and listen to them. Voice notes are stored privately; only that shop's owner can play
+              them, and the customer's phone asks before the microphone is used.
+            </li>
+            <li>
               <strong>Billing.</strong> When you buy a package through Whop, we receive your email address, which package you bought, the
               membership status and the renewal date, so we can switch your package on. We never receive card details.
             </li>
@@ -114,7 +119,8 @@ export default function PrivacyPage() {
             </li>
             <li>
               <strong>Groq</strong> generates the receptionist's replies. For each reply we send the customer's message, the recent messages in
-              that conversation and the shop's information. Groq is based in the United States, so this data leaves the UK.
+              that conversation and the shop's information. If a customer leaves a voice note, it's also sent to Groq to make a text version for
+              the owner. Groq is based in the United States, so this data leaves the UK.
             </li>
             <li>
               <strong>Whop</strong> takes payments for packages.

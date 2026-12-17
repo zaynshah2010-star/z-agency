@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isLang, type Lang } from "../i18n/languages";
+import { transcribeVoice, VOICE_BUCKET, type VoiceFile } from "./voice";
 
 /** A payment can be rated for this long after it was logged. */
 export const FEEDBACK_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
@@ -12,6 +13,8 @@ export interface FeedbackInput {
   rating: number;
   comment: string | null;
   lang: Lang;
+  /** An optional voice note, already checked by parseVoice. */
+  voice?: VoiceFile | null;
 }
 
 export function parseFeedback(body: unknown): { ok: true; value: FeedbackInput } | { ok: false; error: string } {
@@ -30,7 +33,7 @@ export function parseFeedback(body: unknown): { ok: true; value: FeedbackInput }
 }
 
 export type FeedbackResult =
-  | { ok: true; reviewUrl: string | null }
+  | { ok: true; reviewUrl: string | null; feedbackId: string; hasVoice: boolean }
   | { ok: false; status: 400 | 404 | 409; error: string };
 
 /** Saves a customer's rating. A payment link rates that visit once; the shop link rates the shop. */
@@ -62,7 +65,17 @@ export async function submitFeedback(db: SupabaseClient, input: FeedbackInput, n
     }
   }
 
+  const id = crypto.randomUUID();
+  let voicePath: string | null = null;
+  if (input.voice) {
+    // Private bucket: only the server (service role) can read or write it.
+    voicePath = `${s.id}/${id}.${input.voice.ext}`;
+    const up = await db.storage.from(VOICE_BUCKET).upload(voicePath, input.voice.bytes, { contentType: input.voice.mime, upsert: false });
+    if (up.error) return { ok: false, status: 400, error: "Couldn't save your voice note. Please try again." };
+  }
+
   const { error } = await db.from("feedback").insert({
+    id,
     business_id: s.id,
     payment_id: input.paymentId,
     staff_id: staffId,
@@ -70,12 +83,22 @@ export async function submitFeedback(db: SupabaseClient, input: FeedbackInput, n
     rating: input.rating,
     comment: input.comment,
     lang: input.lang,
+    voice_path: voicePath,
+    voice_seconds: input.voice ? input.voice.seconds : null,
   });
   if (error) {
+    if (voicePath) await db.storage.from(VOICE_BUCKET).remove([voicePath]);
     if (error.code === "23505") return { ok: false, status: 409, error: "You've already rated this visit. Thank you!" };
     return { ok: false, status: 400, error: "Couldn't send your feedback. Please try again." };
   }
-  return { ok: true, reviewUrl: input.rating >= 4 ? s.review_url : null };
+  return { ok: true, reviewUrl: input.rating >= 4 ? s.review_url : null, feedbackId: id, hasVoice: voicePath !== null };
+}
+
+/** Adds a text version of a voice note, so the owner can read it at a glance. Runs after the customer has their reply. */
+export async function transcribeAndSave(db: SupabaseClient, feedbackId: string, voice: VoiceFile, apiKey: string | undefined, fetchImpl?: typeof fetch): Promise<string | null> {
+  const text = await transcribeVoice(voice, apiKey, fetchImpl);
+  if (text) await db.from("feedback").update({ voice_transcript: text }).eq("id", feedbackId);
+  return text;
 }
 
 export interface FeedbackRecord {
@@ -85,6 +108,9 @@ export interface FeedbackRecord {
   comment: string | null;
   created_at: string;
   read_at: string | null;
+  voice_path?: string | null;
+  voice_seconds?: number | null;
+  voice_transcript?: string | null;
 }
 
 export interface FeedbackSummary {
@@ -97,5 +123,9 @@ export interface FeedbackSummary {
 export function summariseFeedback(rows: FeedbackRecord[]): FeedbackSummary {
   if (rows.length === 0) return { count: 0, average: null, low: [] };
   const avg = rows.reduce((a, r) => a + r.rating, 0) / rows.length;
-  return { count: rows.length, average: Math.round(avg * 10) / 10, low: rows.filter((r) => r.rating <= 2) };
+  return {
+    count: rows.length,
+    average: Math.round(avg * 10) / 10,
+    low: rows.filter((r) => r.rating <= 2).map((r) => ({ ...r, comment: r.comment ?? r.voice_transcript ?? null })),
+  };
 }

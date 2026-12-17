@@ -2,6 +2,8 @@ import { ChevronLeft, ChevronRight, Star, Wallet } from "lucide-react";
 import { CopyField } from "@/components/ui/copy-button";
 import { getAppUrl } from "@/lib/env";
 import { summariseFeedback, type FeedbackRecord } from "@/lib/feedback/service";
+import { VOICE_BUCKET } from "@/lib/feedback/voice";
+import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { qrSvg } from "@/lib/qr";
 import Link from "next/link";
 import { AreaLocked } from "@/components/dashboard/plan-lock";
@@ -42,7 +44,7 @@ export default async function TakingsPage({ searchParams }: { searchParams: Prom
     supabase.from("till_devices").select("id, name, created_at, last_used_at, revoked_at").eq("business_id", business.id).order("created_at"),
     supabase
       .from("feedback")
-      .select("id, staff_name, rating, comment, created_at, read_at")
+      .select("id, staff_name, rating, comment, created_at, read_at, voice_path, voice_seconds, voice_transcript")
       .eq("business_id", business.id)
       .gte("created_at", start.toISOString())
       .lt("created_at", end.toISOString())
@@ -50,6 +52,14 @@ export default async function TakingsPage({ searchParams }: { searchParams: Prom
   ]);
   const feedbackRows = (feedback.data ?? []) as FeedbackRecord[];
   const fb = summariseFeedback(feedbackRows);
+  // Voice notes sit in a private bucket. These rows were read with the owner's own access, so links are made only for their shop's notes.
+  const voicePaths = feedbackRows.map((f) => f.voice_path).filter((p): p is string => !!p);
+  const voiceUrls = new Map<string, string>();
+  const admin = voicePaths.length > 0 ? getSupabaseAdmin() : null;
+  if (admin) {
+    const signed = await admin.storage.from(VOICE_BUCKET).createSignedUrls(voicePaths, 60 * 60);
+    for (const d of (signed.data ?? []) as { path: string | null; signedUrl: string | null }[]) if (d.path && d.signedUrl) voiceUrls.set(d.path, d.signedUrl);
+  }
   const shopFeedbackUrl = `${getAppUrl()}/feedback/${business.slug}`;
   const shopFeedbackQr = await qrSvg(shopFeedbackUrl).catch(() => null);
   if (payments.error) throw new Error(payments.error.message);
@@ -170,7 +180,7 @@ export default async function TakingsPage({ searchParams }: { searchParams: Prom
 
           <Panel
             title="Customer feedback"
-            description={fb.count > 0 ? `${fb.count} rating${fb.count === 1 ? "" : "s"}, average ${fb.average} out of 5.` : "After each payment, the barber can show the customer a QR code to rate their visit."}
+            description={fb.count > 0 ? `${fb.count} rating${fb.count === 1 ? "" : "s"}, average ${fb.average} out of 5.` : "After each payment, the barber can show the customer a QR code to rate their visit and leave a comment or voice note."}
           >
             {feedbackRows.length === 0 ? (
               <p className="text-sm text-mute">No feedback this day.</p>
@@ -191,6 +201,23 @@ export default async function TakingsPage({ searchParams }: { searchParams: Prom
                       <p dir="auto" className="mt-1 text-[14px] leading-relaxed text-chalk">
                         {f.comment}
                       </p>
+                    ) : null}
+                    {f.voice_path ? (
+                      <div className="mt-2 space-y-1.5">
+                        {voiceUrls.get(f.voice_path) ? (
+                          <audio controls preload="none" src={voiceUrls.get(f.voice_path)} className="h-9 w-full" aria-label={`Voice note, ${f.voice_seconds ?? 0} seconds`} />
+                        ) : (
+                          <p className="text-[13px] text-mute">Voice note couldn’t be loaded. Refresh to try again.</p>
+                        )}
+                        {f.voice_transcript ? (
+                          <p dir="auto" className="text-[13.5px] leading-relaxed text-soft">
+                            <span className="text-mute">Text version: </span>
+                            {f.voice_transcript}
+                          </p>
+                        ) : (
+                          <p className="text-[12.5px] text-mute">No text version yet.</p>
+                        )}
+                      </div>
                     ) : null}
                   </li>
                 ))}
