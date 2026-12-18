@@ -23,6 +23,8 @@ import { useEffect, useState } from "react";
 import { signOut } from "@/app/(auth)/actions";
 import { Wordmark } from "@/components/brand";
 import { cn } from "@/lib/utils";
+import { LanguageSwitcher } from "@/components/site/language-switcher";
+import { useDashT } from "./dash-lang";
 
 const NAV = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
@@ -59,13 +61,14 @@ export function Sidebar({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const { t, lang } = useDashT();
 
   useEffect(() => setOpen(false), [pathname]);
 
   const isActive = (href: string) => (href === "/dashboard" ? pathname === href : pathname.startsWith(href));
 
   const nav = (
-    <nav className="flex flex-1 flex-col gap-0.5" aria-label="Dashboard">
+    <nav className="flex flex-1 flex-col gap-0.5" aria-label={t("Dashboard")}>
       {NAV.map(({ href, label, icon: Icon }) => {
         const active = isActive(href);
         return (
@@ -78,16 +81,16 @@ export function Sidebar({
               active ? "bg-graphite text-chalk" : "text-mute hover:bg-graphite/60 hover:text-chalk",
             )}
           >
-            {active ? <span className="absolute -left-4 top-2 h-6 w-[3px] rounded-r bg-brass" aria-hidden="true" /> : null}
+            {active ? <span className="absolute -start-4 top-2 h-6 w-[3px] rounded-e bg-brass" aria-hidden="true" /> : null}
             <Icon className={cn("h-[18px] w-[18px]", active ? "text-brass" : "")} aria-hidden="true" />
-            <span className="flex-1">{label}</span>
+            <span className="flex-1">{t(label)}</span>
             {locked.includes(href) ? (
-              <Lock className="h-3.5 w-3.5 text-mute" aria-label="Not available on your current subscription" />
+              <Lock className="h-3.5 w-3.5 text-mute" aria-label={t("Not available on your current subscription")} />
             ) : href === "/dashboard/handovers" && !handoversIncluded ? (
-              <span className="rounded-full border border-line-strong px-1.5 text-[11px] leading-[18px] text-mute">Growth</span>
+              <span className="rounded-full border border-line-strong px-1.5 text-[11px] leading-[18px] text-mute">{t("Growth")}</span>
             ) : null}
             {!locked.includes(href) && href === "/dashboard/handovers" && handoversIncluded && openHandovers > 0 ? (
-              <span className="tnum rounded-full bg-brass px-1.5 text-[11px] font-semibold leading-[18px] text-ink" aria-label={`${openHandovers} open`}>
+              <span className="tnum rounded-full bg-brass px-1.5 text-[11px] font-semibold leading-[18px] text-ink" aria-label={t("{n} open", { n: openHandovers })}>
                 {openHandovers}
               </span>
             ) : null}
@@ -109,17 +112,20 @@ export function Sidebar({
       {isAdmin ? (
         <Link href="/admin" className="flex h-9 items-center gap-2.5 rounded-[10px] px-3 text-[13.5px] text-brass transition-colors hover:bg-graphite">
           <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-          Admin panel
+          {t("Admin panel")}
         </Link>
       ) : null}
       <a href={chatUrl} target="_blank" rel="noopener noreferrer" className="flex h-9 items-center gap-2.5 rounded-[10px] px-3 text-[13.5px] text-soft transition-colors hover:bg-graphite hover:text-chalk">
         <ExternalLink className="h-4 w-4" aria-hidden="true" />
-        Open chat page
+        {t("Open chat page")}
       </a>
+      <div className="px-1">
+        <LanguageSwitcher lang={lang} label={t("Language")} />
+      </div>
       <form action={signOut}>
         <button type="submit" className="flex h-9 w-full items-center gap-2.5 rounded-[10px] px-3 text-[13.5px] text-soft transition-colors hover:bg-graphite hover:text-chalk">
           <LogOut className="h-4 w-4" aria-hidden="true" />
-          Sign out
+          {t("Sign out")}
         </button>
       </form>
     </div>
@@ -129,21 +135,21 @@ export function Sidebar({
     <>
       {/* Mobile top bar */}
       <div className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-line bg-ink/90 px-4 backdrop-blur lg:hidden">
-        <Link href="/dashboard" aria-label="Overview">
+        <Link href="/dashboard" aria-label={t("Overview")}>
           <Wordmark />
         </Link>
-        <button type="button" onClick={() => setOpen(true)} aria-label="Open menu" aria-expanded={open} className="grid h-10 w-10 place-items-center rounded-[10px] text-soft hover:bg-graphite">
+        <button type="button" onClick={() => setOpen(true)} aria-label={t("Open menu")} aria-expanded={open} className="grid h-10 w-10 place-items-center rounded-[10px] text-soft hover:bg-graphite">
           <Menu className="h-5 w-5" aria-hidden="true" />
         </button>
       </div>
 
       {open ? (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <button type="button" aria-label="Close menu" className="absolute inset-0 bg-black/60 animate-fade" onClick={() => setOpen(false)} />
-          <div className="absolute inset-y-0 left-0 flex w-[280px] flex-col gap-6 border-r border-line bg-charcoal px-4 py-5 animate-rise">
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={t("Menu")}>
+          <button type="button" aria-label={t("Close menu")} className="absolute inset-0 bg-black/60 animate-fade" onClick={() => setOpen(false)} />
+          <div className="absolute inset-y-0 start-0 flex w-[280px] flex-col gap-6 border-e border-line bg-charcoal px-4 py-5 animate-rise">
             <div className="flex items-center justify-between px-1">
               <Wordmark />
-              <button type="button" onClick={() => setOpen(false)} aria-label="Close menu" className="grid h-9 w-9 place-items-center rounded-[10px] text-mute hover:bg-graphite">
+              <button type="button" onClick={() => setOpen(false)} aria-label={t("Close menu")} className="grid h-9 w-9 place-items-center rounded-[10px] text-mute hover:bg-graphite">
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
@@ -154,8 +160,8 @@ export function Sidebar({
       ) : null}
 
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-dvh flex-col gap-8 border-r border-line bg-charcoal/60 px-4 py-6 lg:flex">
-        <Link href="/dashboard" className="px-2" aria-label="Overview">
+      <aside className="sticky top-0 hidden h-dvh flex-col gap-8 border-e border-line bg-charcoal/60 px-4 py-6 lg:flex">
+        <Link href="/dashboard" className="px-2" aria-label={t("Overview")}>
           <Wordmark />
         </Link>
         {nav}

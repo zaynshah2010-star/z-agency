@@ -11,11 +11,13 @@ import type { ConversationRow, HandoverRow } from "@/lib/db/types";
 import { getAppUrl } from "@/lib/env";
 import { hasAnyHours, normalizeOpeningHours } from "@/lib/knowledge/format";
 import { formatRelative, startOfMonthInLondon, startOfTodayInLondon } from "@/lib/time";
+import { getDashT } from "@/lib/i18n/dash-server";
 
 export default async function OverviewPage() {
   // No redirect here: without a shop, the layout shows the set-up form on this same page.
   const { supabase, business } = await getOwnerContext();
   if (!business) return null;
+  const { t, locale } = await getDashT();
   const access = await getShopAccess();
   const { plan, limits } = access;
   // Conversation previews only where the Conversations page itself is open.
@@ -52,35 +54,35 @@ export default async function OverviewPage() {
 
   const totalCount = total.count ?? 0;
   const stats = [
-    { label: "Total conversations", value: totalCount, hint: "Since your shop was set up" },
-    { label: "Today", value: todayCount.count ?? 0, hint: "Started since midnight (UK)" },
+    { label: t("Total conversations"), value: totalCount, hint: t("Since your shop was set up") },
+    { label: t("Today"), value: todayCount.count ?? 0, hint: t("Started since midnight") },
     ...(limits.reporting
       ? [
-          { label: "Handled by AI", value: totalCount - (escalated.count ?? 0), hint: "No person needed" },
-          { label: "Waiting for you", value: openHandovers.count ?? 0, hint: "Open handovers" },
+          { label: t("Handled by AI"), value: totalCount - (escalated.count ?? 0), hint: t("No person needed") },
+          { label: t("Waiting for you"), value: openHandovers.count ?? 0, hint: t("Open handovers") },
         ]
       : [
           {
-            label: "This month",
+            label: t("This month"),
             value: monthCount.count ?? 0,
-            hint: plan ? `Of ${limits.monthlyConversations.toLocaleString("en-GB")} included` : "Since the 1st",
+            hint: plan ? t("Of {n} included", { n: limits.monthlyConversations.toLocaleString(locale) }) : t("Since the 1st"),
           },
         ]),
   ];
 
   const hc = business.human_contact_phone || business.human_contact_email || business.phone;
   const checklist = [
-    { done: (services.count ?? 0) > 0, label: "Add your services and prices", href: "/dashboard/services" },
-    { done: hasAnyHours(normalizeOpeningHours(business.opening_hours)), label: "Add your opening times", href: "/dashboard/business" },
-    { done: Boolean(business.booking_url), label: "Add your booking link", href: "/dashboard/business" },
+    { done: (services.count ?? 0) > 0, label: t("Add your services and prices"), href: "/dashboard/services" },
+    { done: hasAnyHours(normalizeOpeningHours(business.opening_hours)), label: t("Add your opening times"), href: "/dashboard/business" },
+    { done: Boolean(business.booking_url), label: t("Add your booking link"), href: "/dashboard/business" },
     {
       done: Boolean(hc),
-      label: limits.humanHandover ? "Add a phone number or contact for handovers" : "Add a phone number customers can call",
+      label: limits.humanHandover ? t("Add a phone number or contact for handovers") : t("Add a phone number customers can call"),
       href: "/dashboard/business",
     },
     access.canUseAi
-      ? { done: totalCount > 0, label: "Send a test message from your chat page", href: `/b/${business.slug}` }
-      : { done: false, label: "Start your trial or choose a package", href: "/dashboard/package" },
+      ? { done: totalCount > 0, label: t("Send a test message from your chat page"), href: `/b/${business.slug}` }
+      : { done: false, label: t("Start your trial or choose a package"), href: "/dashboard/package" },
   ];
   const remaining = checklist.filter((c) => !c.done).length;
   const chatUrl = `${getAppUrl()}/b/${business.slug}`;
@@ -89,10 +91,10 @@ export default async function OverviewPage() {
 
   return (
     <>
-      <PageHeader title="Overview" description={`How the receptionist is getting on at ${business.business_name}.`} />
+      <PageHeader title={t("Overview")} description={t("How the receptionist is getting on at {shop}.", { shop: business.business_name })} />
 
       {remaining > 0 ? (
-        <Panel title="Finish setting up" description={`${remaining} of ${checklist.length} steps left. The assistant only knows what you add here.`} className="mb-8">
+        <Panel title={t("Finish setting up")} description={t("{n} of {total} steps left. The assistant only knows what you add here.", { n: remaining, total: checklist.length })} className="mb-8">
           <ol className="space-y-1">
             {checklist.map((c) => (
               <li key={c.label}>
@@ -103,7 +105,7 @@ export default async function OverviewPage() {
                     <Circle className="h-[18px] w-[18px] text-line-strong group-hover:text-brass" aria-hidden="true" />
                   )}
                   <span className={c.done ? "text-sm text-mute line-through decoration-line-strong" : "text-sm text-chalk"}>{c.label}</span>
-                  <span className="sr-only">{c.done ? "(done)" : "(to do)"}</span>
+                  <span className="sr-only">{c.done ? t("(done)") : t("(to do)")}</span>
                 </Link>
               </li>
             ))}
@@ -124,17 +126,17 @@ export default async function OverviewPage() {
       {showActivity ? (
       <div className="mt-8 grid gap-8 lg:grid-cols-[1.4fr_1fr]">
         <Panel
-          title="Recent conversations"
+          title={t("Recent conversations")}
           actions={
             <Link href="/dashboard/conversations" className="text-[13px] text-brass hover:underline">
-              View all
+              {t("View all")}
             </Link>
           }
           bodyClassName="p-0 sm:p-0"
         >
           {recentRows.length === 0 ? (
-            <EmptyState icon={<MessagesSquare className="h-7 w-7" />} title="No conversations yet">
-              Open your chat page and ask a question to see it appear here.
+            <EmptyState icon={<MessagesSquare className="h-7 w-7" />} title={t("No conversations yet")}>
+              {t("Open your chat page and ask a question to see it appear here.")}
             </EmptyState>
           ) : (
             <ul className="divide-y divide-line">
@@ -143,12 +145,12 @@ export default async function OverviewPage() {
                   <Link href={`/dashboard/conversations/${c.id}`} className="flex items-start gap-4 px-5 py-4 transition-colors hover:bg-graphite/50 sm:px-6">
                     <div className="min-w-0 flex-1">
                       <p className="flex items-center gap-2 text-sm font-medium text-chalk">
-                        {c.customer_name || "Website visitor"}
-                        {c.status === "needs_human" ? <Badge tone="brass">Needs you</Badge> : null}
+                        {c.customer_name || t("Website visitor")}
+                        {c.status === "needs_human" ? <Badge tone="brass">{t("Needs you")}</Badge> : null}
                       </p>
-                      <p className="mt-1 truncate text-[13px] text-mute">{c.last_message_preview || "No messages"}</p>
+                      <p className="mt-1 truncate text-[13px] text-mute">{c.last_message_preview || t("No messages")}</p>
                     </div>
-                    <span className="shrink-0 text-xs text-mute">{formatRelative(c.last_message_at)}</span>
+                    <span className="shrink-0 text-xs text-mute">{formatRelative(c.last_message_at, undefined, t, locale)}</span>
                   </Link>
                 </li>
               ))}
@@ -157,24 +159,23 @@ export default async function OverviewPage() {
         </Panel>
 
         <Panel
-          title={limits.enquiryManagement ? "Open handovers" : "Handovers"}
+          title={limits.enquiryManagement ? t("Open handovers") : t("Handovers")}
           actions={
             limits.enquiryManagement ? (
               <Link href="/dashboard/handovers" className="text-[13px] text-brass hover:underline">
-                View all
+                {t("View all")}
               </Link>
             ) : undefined
           }
           bodyClassName="p-0 sm:p-0"
         >
           {!limits.enquiryManagement ? (
-            <PlanLock title="Pass customers to your team" compact>
-              With Growth, the receptionist hands complaints, refunds and requests for a person to you, with their contact details. For now it gives
-              customers your phone number or email instead.
+            <PlanLock title="Pass customers to your team" compact t={t}>
+              {t("With Growth, the receptionist hands complaints, refunds and requests for a person to you, with their contact details. For now it gives customers your phone number or email instead.")}
             </PlanLock>
           ) : handoverRows.length === 0 ? (
-            <EmptyState icon={<LifeBuoy className="h-7 w-7" />} title="Nothing waiting">
-              Complaints, refunds and requests for a person will show up here.
+            <EmptyState icon={<LifeBuoy className="h-7 w-7" />} title={t("Nothing waiting")}>
+              {t("Complaints, refunds and requests for a person will show up here.")}
             </EmptyState>
           ) : (
             <ul className="divide-y divide-line">
@@ -182,11 +183,11 @@ export default async function OverviewPage() {
                 <li key={h.id}>
                   <Link href={`/dashboard/conversations/${h.conversation_id}`} className="block px-5 py-4 transition-colors hover:bg-graphite/50 sm:px-6">
                     <div className="flex items-center justify-between gap-3">
-                      <p className="text-sm font-medium text-chalk">{HANDOVER_REASON_LABELS[h.reason]}</p>
-                      <HandoverStatusBadge status={h.status} />
+                      <p className="text-sm font-medium text-chalk">{t(HANDOVER_REASON_LABELS[h.reason])}</p>
+                      <HandoverStatusBadge status={h.status} t={t} />
                     </div>
                     <p className="mt-1 text-[13px] text-mute">
-                      {h.customer_name || "Name not given yet"}, {formatRelative(h.created_at)}
+                      {h.customer_name || t("Name not given yet")}, {formatRelative(h.created_at, undefined, t, locale)}
                     </p>
                   </Link>
                 </li>
@@ -197,7 +198,7 @@ export default async function OverviewPage() {
       </div>
       ) : null}
 
-      <Panel title="Your chat page" description="Share this link anywhere, like your Instagram bio or Google profile." className="mt-8">
+      <Panel title={t("Your chat page")} description={t("Share this link anywhere, like your Instagram bio or Google profile.")} className="mt-8">
         <CopyField value={chatUrl} label="Copy link" />
       </Panel>
     </>

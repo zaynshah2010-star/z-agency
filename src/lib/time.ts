@@ -13,8 +13,8 @@ export function formatUkNow(date: Date, timeZone: string = TZ): string {
   }).format(date);
 }
 
-export function formatDateTime(iso: string): string {
-  return new Intl.DateTimeFormat("en-GB", {
+export function formatDateTime(iso: string, locale = "en-GB"): string {
+  return new Intl.DateTimeFormat(locale, {
     timeZone: TZ,
     day: "numeric",
     month: "short",
@@ -24,16 +24,21 @@ export function formatDateTime(iso: string): string {
   }).format(new Date(iso));
 }
 
-export function formatRelative(iso: string, now: Date = new Date()): string {
+export function formatRelative(
+  iso: string,
+  now: Date = new Date(),
+  t: (s: string, v?: Record<string, string | number>) => string = (s, v) => (v ? s.replace(/\{n\}/g, String(v.n)) : s),
+  locale = "en-GB",
+): string {
   const diff = Math.round((now.getTime() - new Date(iso).getTime()) / 1000);
-  if (diff < 45) return "just now";
+  if (diff < 45) return t("just now");
   const mins = Math.round(diff / 60);
-  if (mins < 60) return `${mins} min ago`;
+  if (mins < 60) return t("{n} min ago", { n: mins });
   const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours} h ago`;
+  if (hours < 24) return t("{n} h ago", { n: hours });
   const days = Math.round(hours / 24);
-  if (days < 7) return days === 1 ? "yesterday" : `${days} days ago`;
-  return new Intl.DateTimeFormat("en-GB", { timeZone: TZ, day: "numeric", month: "short" }).format(new Date(iso));
+  if (days < 7) return days === 1 ? t("yesterday") : t("{n} days ago", { n: days });
+  return new Intl.DateTimeFormat(locale, { timeZone: TZ, day: "numeric", month: "short" }).format(new Date(iso));
 }
 
 /** Midnight in the UK today, as a UTC Date (handles GMT/BST). */
@@ -64,8 +69,8 @@ export function startOfMonthInLondon(now: Date = new Date()): Date {
 }
 
 /** A calendar date in UK time, for example "4 Dec 2026". */
-export function formatDate(iso: string): string {
-  return new Intl.DateTimeFormat("en-GB", { timeZone: TZ, day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
+export function formatDate(iso: string, locale = "en-GB"): string {
+  return new Intl.DateTimeFormat(locale, { timeZone: TZ, day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
 }
 
 /** The last second of a calendar day (YYYY-MM-DD) in UK time, or null if it isn't a valid date. */

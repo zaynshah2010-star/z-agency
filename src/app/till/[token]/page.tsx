@@ -5,6 +5,7 @@ import { hasAllNames, translateServiceName } from "@/lib/i18n/service-names";
 import { TillScreen } from "@/components/takings/till-screen";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { loadTill, todayByBarber } from "@/lib/takings/till";
+import { getDashT } from "@/lib/i18n/dash-server";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Till", robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -15,11 +16,12 @@ export default async function TillPage({ params }: { params: Promise<{ token: st
   const db = getSupabaseAdmin();
   const till = db ? await loadTill(db, token) : null;
   if (!db || !till) {
+    const { t, lang, dir } = await getDashT();
     return (
-      <main className="grid min-h-dvh place-items-center px-6 text-center">
+      <main lang={lang} dir={dir} className="grid min-h-dvh place-items-center px-6 text-center">
         <div>
-          <h1 className="text-xl font-medium text-chalk">This till link isn’t active</h1>
-          <p className="mt-2 text-sm text-mute">Ask the shop owner for a new link from Zagency → Takings.</p>
+          <h1 className="text-xl font-medium text-chalk">{t("This till link isn’t active")}</h1>
+          <p className="mt-2 text-sm text-mute">{t("Ask the shop owner for a new link from Zagency → Takings.")}</p>
         </div>
       </main>
     );

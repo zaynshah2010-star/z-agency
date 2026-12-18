@@ -11,6 +11,7 @@ import { historyCutoff } from "@/lib/billing/access";
 import type { ConversationRow, HandoverRow, MessageRow } from "@/lib/db/types";
 import { formatDateTime } from "@/lib/time";
 import { cn, isUuid } from "@/lib/utils";
+import { getDashT } from "@/lib/i18n/dash-server";
 
 export const metadata = { title: "Conversation" };
 
@@ -31,6 +32,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
   if (!isUuid(id)) notFound();
   const { supabase, business, access, allowed } = await requireArea("conversations");
   if (!allowed) return <AreaLocked title="Conversation" status={access.status} />;
+  const { t, locale } = await getDashT();
 
   const [convo, messages, handovers] = await Promise.all([
     supabase.from("conversations").select("*").eq("id", id).eq("business_id", business.id).maybeSingle(),
@@ -48,11 +50,11 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
     return (
       <>
         <Link href="/dashboard/conversations" className="mb-6 inline-flex items-center gap-1.5 text-sm text-mute hover:text-chalk">
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Conversations
+          <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+          {t("Conversations")}
         </Link>
-        <PlanLock title="This conversation is older than your history">
-          Your package shows the last {limits.historyDays} days of conversations. Growth and Complete keep your full history.
+        <PlanLock title="This conversation is older than your history" t={t}>
+          {t("Your package shows the last {n} days of conversations. Growth and Complete keep your full history.", { n: limits.historyDays ?? 0 })}
         </PlanLock>
       </>
     );
@@ -63,15 +65,15 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
   return (
     <>
       <Link href="/dashboard/conversations" className="mb-6 inline-flex items-center gap-1.5 text-sm text-mute hover:text-chalk">
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-        Conversations
+        <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+        {t("Conversations")}
       </Link>
 
       <div className="grid gap-8 lg:grid-cols-[1fr_300px]">
-        <section aria-label="Messages" className="rounded-2xl border border-line bg-charcoal">
+        <section aria-label={t("Messages")} className="rounded-2xl border border-line bg-charcoal">
           <header className="border-b border-line px-5 py-4 sm:px-6">
-            <h1 className="type-display text-[22px] text-chalk">{c.customer_name || "Website visitor"}</h1>
-            <p className="mt-1 text-[13px] text-mute">Started {formatDateTime(c.created_at)}</p>
+            <h1 className="type-display text-[22px] text-chalk">{c.customer_name || t("Website visitor")}</h1>
+            <p className="mt-1 text-[13px] text-mute">{t("Started {date}", { date: formatDateTime(c.created_at, locale) })}</p>
           </header>
           <ol className="space-y-3 px-4 py-5 sm:px-6">
             {msgs.map((m) =>
@@ -84,51 +86,51 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
                   <div
                     className={cn(
                       "max-w-[85%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-[14px] leading-relaxed",
-                      m.sender === "customer" ? "rounded-bl-md bg-graphite text-chalk" : "rounded-br-md border border-brass/25 bg-brass/[0.07] text-chalk",
+                      m.sender === "customer" ? "rounded-es-md bg-graphite text-chalk" : "rounded-ee-md border border-brass/25 bg-brass/[0.07] text-chalk",
                     )}
                   >
                     {m.message}
                   </div>
                   <span className="mt-1 px-1 text-[11px] text-mute">
-                    {m.sender === "customer" ? "Customer" : m.sender === "staff" ? "Staff" : "Assistant"}, {formatDateTime(m.created_at)}
+                    {m.sender === "customer" ? t("Customer") : m.sender === "staff" ? t("Staff") : t("Assistant")}, {formatDateTime(m.created_at, locale)}
                   </span>
                 </li>
               ),
             )}
-            {msgs.length === 0 ? <li className="py-10 text-center text-sm text-mute">No messages saved.</li> : null}
+            {msgs.length === 0 ? <li className="py-10 text-center text-sm text-mute">{t("No messages saved.")}</li> : null}
           </ol>
         </section>
 
         <aside className="space-y-6">
-          <Panel title="Customer">
+          <Panel title={t("Customer")}>
             <dl className="space-y-3 text-sm">
               <div>
-                <dt className="text-xs text-mute">Name</dt>
-                <dd className="mt-0.5 text-chalk">{c.customer_name || "Not given"}</dd>
+                <dt className="text-xs text-mute">{t("Name")}</dt>
+                <dd className="mt-0.5 text-chalk">{c.customer_name || t("Not given")}</dd>
               </div>
               <div>
-                <dt className="text-xs text-mute">Contact</dt>
-                <dd className="mt-0.5">{c.customer_contact ? <ContactLink value={c.customer_contact} /> : <span className="text-chalk">Not given</span>}</dd>
+                <dt className="text-xs text-mute">{t("Contact")}</dt>
+                <dd className="mt-0.5">{c.customer_contact ? <ContactLink value={c.customer_contact} /> : <span className="text-chalk">{t("Not given")}</span>}</dd>
               </div>
               <div>
-                <dt className="text-xs text-mute">Channel</dt>
-                <dd className="mt-0.5 capitalize text-chalk">{c.channel === "web" ? "Website chat" : c.channel}</dd>
+                <dt className="text-xs text-mute">{t("Channel")}</dt>
+                <dd className="mt-0.5 capitalize text-chalk">{c.channel === "web" ? t("Website chat") : c.channel === "whatsapp" ? t("WhatsApp") : t("Phone")}</dd>
               </div>
             </dl>
           </Panel>
 
           {hs.length > 0 && limits.enquiryManagement ? (
-            <Panel title="Handover">
+            <Panel title={t("Handover")}>
               <ul className="space-y-5">
                 {hs.map((h) => (
                   <li key={h.id} className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm font-medium text-chalk">{HANDOVER_REASON_LABELS[h.reason]}</p>
-                      <HandoverStatusBadge status={h.status} />
+                      <p className="text-sm font-medium text-chalk">{t(HANDOVER_REASON_LABELS[h.reason])}</p>
+                      <HandoverStatusBadge status={h.status} t={t} />
                     </div>
                     <p className="text-xs text-mute">
-                      Raised {formatDateTime(h.created_at)}
-                      {h.notified_at ? ". Alert sent." : ". No alert sent."}
+                      {t("Raised {date}", { date: formatDateTime(h.created_at, locale) })}
+                      {h.notified_at ? `. ${t("Alert sent.")}` : `. ${t("No alert sent.")}`}
                     </p>
                     <HandoverStatusForm id={h.id} status={h.status} />
                   </li>

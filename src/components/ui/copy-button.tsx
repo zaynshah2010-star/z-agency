@@ -3,9 +3,11 @@
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 import { buttonClass } from "./button";
+import { useDashT } from "@/components/dashboard/dash-lang";
 
 export function CopyButton({ value, label = "Copy" }: { value: string; label?: string }) {
   const [copied, setCopied] = useState(false);
+  const { t } = useDashT();
 
   async function copy() {
     try {
@@ -20,7 +22,7 @@ export function CopyButton({ value, label = "Copy" }: { value: string; label?: s
   return (
     <button type="button" onClick={copy} className={buttonClass("secondary", "sm")} aria-live="polite">
       {copied ? <Check className="h-3.5 w-3.5 text-sage" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
-      {copied ? "Copied" : label}
+      {copied ? t("Copied") : t(label)}
     </button>
   );
 }

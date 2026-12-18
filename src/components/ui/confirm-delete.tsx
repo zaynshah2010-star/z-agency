@@ -3,6 +3,7 @@
 import { Trash2 } from "lucide-react";
 import { useEffect, useState, useTransition } from "react";
 import { buttonClass } from "./button";
+import { useDashT } from "@/components/dashboard/dash-lang";
 
 /** Two-step delete without a browser dialog: first click arms it, second click deletes. */
 export function ConfirmDelete({
@@ -15,6 +16,7 @@ export function ConfirmDelete({
   label?: string;
 }) {
   const [armed, setArmed] = useState(false);
+  const { t } = useDashT();
   const [pending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -39,10 +41,10 @@ export function ConfirmDelete({
       onClick={onClick}
       disabled={pending}
       className={buttonClass(armed ? "danger" : "ghost", "sm", armed ? "bg-ember/10" : "")}
-      aria-label={armed ? `Confirm: ${label.toLowerCase()}` : label}
+      aria-label={armed ? `${t("Confirm")}: ${t(label)}` : t(label)}
     >
       <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-      {pending ? "Deleting" : armed ? "Confirm" : label}
+      {pending ? t("Deleting") : armed ? t("Confirm") : t(label)}
     </button>
   );
 }

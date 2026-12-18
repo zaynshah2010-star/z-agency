@@ -8,6 +8,7 @@ import { AreaLocked, PlanLock } from "@/components/dashboard/plan-lock";
 import type { HandoverRow } from "@/lib/db/types";
 import { formatRelative } from "@/lib/time";
 import { cn } from "@/lib/utils";
+import { getDashT } from "@/lib/i18n/dash-server";
 
 export const metadata = { title: "Handovers" };
 
@@ -22,13 +23,13 @@ export default async function HandoversPage({ searchParams }: { searchParams: Pr
   const { supabase, business, access, allowed } = await requireArea("handovers");
   if (!allowed) return <AreaLocked title="Handovers" status={access.status} />;
   const { limits } = access;
+  const { t, locale } = await getDashT();
   if (!limits.enquiryManagement) {
     return (
       <>
-        <PageHeader title="Handovers" description="Complaints, refunds and requests for a person, passed from the receptionist to you." />
-        <PlanLock title="Handovers come with Growth and Complete">
-          On your package the receptionist gives customers your phone number or email when they need a person. With Growth, it logs the request
-          here with their contact details, alerts you in Slack or Discord if you like, and lets you track each one to resolved.
+        <PageHeader title={t("Handovers")} description={t("Complaints, refunds and requests for a person, passed from the receptionist to you.")} />
+        <PlanLock title="Handovers come with Growth and Complete" t={t}>
+          {t("On your package the receptionist gives customers your phone number or email when they need a person. With Growth, it logs the request here with their contact details, alerts you in Slack or Discord if you like, and lets you track each one to resolved.")}
         </PlanLock>
       </>
     );
@@ -46,11 +47,11 @@ export default async function HandoversPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHeader
-        title="Handovers"
-        description="Conversations the assistant passed to you: complaints, refunds, requests for a person and anything it couldn't answer."
+        title={t("Handovers")}
+        description={t("Conversations the assistant passed to you: complaints, refunds, requests for a person and anything it couldn't answer.")}
       />
 
-      <nav className="mb-6 flex flex-wrap gap-2" aria-label="Filter handovers">
+      <nav className="mb-6 flex flex-wrap gap-2" aria-label={t("Filter handovers")}>
         {FILTERS.map((f) => (
           <Link
             key={f.value}
@@ -61,15 +62,15 @@ export default async function HandoversPage({ searchParams }: { searchParams: Pr
               filter === f.value ? "border-brass/60 bg-brass/10 text-chalk" : "border-line-strong text-mute hover:text-chalk",
             )}
           >
-            {f.label}
+            {t(f.label)}
           </Link>
         ))}
       </nav>
 
       <Panel bodyClassName="p-0 sm:p-0">
         {rows.length === 0 ? (
-          <EmptyState icon={<LifeBuoy className="h-7 w-7" />} title={filter === "open" ? "Nothing waiting for you" : "No handovers here"}>
-            When a customer needs a person, it'll appear here with their message and contact details.
+          <EmptyState icon={<LifeBuoy className="h-7 w-7" />} title={filter === "open" ? t("Nothing waiting for you") : t("No handovers here")}>
+            {t("When a customer needs a person, it'll appear here with their message and contact details.")}
           </EmptyState>
         ) : (
           <ul className="divide-y divide-line">
@@ -77,12 +78,12 @@ export default async function HandoversPage({ searchParams }: { searchParams: Pr
               <li key={h.id} className="grid gap-4 px-5 py-5 sm:grid-cols-[1fr_auto] sm:items-start sm:px-6">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                    <p className="text-[15px] font-medium text-chalk">{HANDOVER_REASON_LABELS[h.reason]}</p>
-                    <span className="text-xs text-mute">{formatRelative(h.created_at)}</span>
+                    <p className="text-[15px] font-medium text-chalk">{t(HANDOVER_REASON_LABELS[h.reason])}</p>
+                    <span className="text-xs text-mute">{formatRelative(h.created_at, undefined, t, locale)}</span>
                   </div>
                   {h.details ? <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-soft">“{h.details}”</p> : null}
                   <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px]">
-                    <span className="text-chalk">{h.customer_name || "Name not given yet"}</span>
+                    <span className="text-chalk">{h.customer_name || t("Name not given yet")}</span>
                     {h.customer_contact ? (
                       <a
                         href={h.customer_contact.includes("@") ? `mailto:${h.customer_contact}` : `tel:${h.customer_contact.replace(/[^\d+]/g, "")}`}
@@ -92,10 +93,10 @@ export default async function HandoversPage({ searchParams }: { searchParams: Pr
                         {h.customer_contact}
                       </a>
                     ) : (
-                      <span className="text-mute">No contact details yet</span>
+                      <span className="text-mute">{t("No contact details yet")}</span>
                     )}
                     <Link href={`/dashboard/conversations/${h.conversation_id}`} className="text-mute underline-offset-2 hover:text-chalk hover:underline">
-                      Read conversation
+                      {t("Read conversation")}
                     </Link>
                   </div>
                 </div>

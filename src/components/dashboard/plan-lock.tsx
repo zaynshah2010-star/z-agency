@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/panel";
 import type { SubscriptionStatus } from "@/lib/billing/access";
+import type { Translate } from "@/lib/i18n/translate";
+import { getDashT } from "@/lib/i18n/dash-server";
 
 /** Shown in place of a feature the shop's package doesn't include. */
 export function PlanLock({
@@ -10,11 +12,13 @@ export function PlanLock({
   children,
   compact = false,
   action = "See packages",
+  t = (s) => s,
 }: {
   title: string;
   children: ReactNode;
   compact?: boolean;
   action?: string;
+  t?: Translate;
 }) {
   return (
     <div className={compact ? "px-5 py-6 sm:px-6" : "rounded-2xl border border-line bg-charcoal px-6 py-12 text-center"}>
@@ -23,10 +27,10 @@ export function PlanLock({
           <Lock className="h-4 w-4" aria-hidden="true" />
         </span>
         <div className={compact ? "min-w-0" : "mt-4"}>
-          <p className={compact ? "text-sm font-medium text-chalk" : "type-display text-[20px] text-chalk"}>{title}</p>
+          <p className={compact ? "text-sm font-medium text-chalk" : "type-display text-[20px] text-chalk"}>{t(title)}</p>
           <p className={compact ? "mt-1 text-[13px] leading-relaxed text-mute" : "mx-auto mt-2 max-w-md text-sm leading-relaxed text-mute"}>{children}</p>
           <ButtonLink href="/dashboard/package" variant="secondary" size={compact ? "sm" : "md"} className={compact ? "mt-3" : "mt-6"}>
-            {action}
+            {t(action)}
           </ButtonLink>
         </div>
       </div>
@@ -53,13 +57,14 @@ const AREA_LOCK_COPY: Record<SubscriptionStatus, { title: string; body: string }
 };
 
 /** A whole dashboard page the shop's subscription status doesn't open (checked on the server). */
-export function AreaLocked({ title, description, status }: { title: string; description?: string; status: SubscriptionStatus }) {
+export async function AreaLocked({ title, description, status }: { title: string; description?: string; status: SubscriptionStatus }) {
   const copy = AREA_LOCK_COPY[status];
+  const { t } = await getDashT();
   return (
     <>
-      <PageHeader title={title} description={description} />
-      <PlanLock title={copy.title} action="Go to Package">
-        {copy.body}
+      <PageHeader title={t(title)} description={description ? t(description) : undefined} />
+      <PlanLock title={copy.title} action="Go to Package" t={t}>
+        {t(copy.body)}
       </PlanLock>
     </>
   );

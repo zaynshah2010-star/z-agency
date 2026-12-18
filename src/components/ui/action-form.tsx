@@ -5,6 +5,8 @@ import { startTransition, useActionState, useEffect, useRef, useState, type Form
 import type { ActionState } from "@/lib/action-state";
 import { cn } from "@/lib/utils";
 import { buttonClass } from "./button";
+import { useDashT } from "@/components/dashboard/dash-lang";
+import { translateMessage } from "@/lib/i18n/dash-core";
 
 type ServerAction = (prev: ActionState, formData: FormData) => Promise<ActionState>;
 
@@ -49,10 +51,11 @@ export function SubmitButton({
   variant?: "primary" | "secondary";
   size?: "sm" | "md" | "lg";
 }) {
+  const { t } = useDashT();
   return (
     <button type="submit" disabled={pending} aria-busy={pending} className={buttonClass(variant, size, className)}>
       {pending ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
-      {pending ? (pendingLabel ?? "Saving") : children}
+      {pending ? t(pendingLabel ?? "Saving") : children}
     </button>
   );
 }
@@ -60,6 +63,7 @@ export function SubmitButton({
 /** Inline result of the last submit: an error stays until fixed, "Saved" fades after a moment. */
 export function FormStatus({ state, successLabel = "Saved" }: { state: ActionState; successLabel?: string }) {
   const [showSaved, setShowSaved] = useState(false);
+  const { t: tr } = useDashT();
   useEffect(() => {
     if (!state?.ok) return;
     setShowSaved(true);
@@ -71,7 +75,7 @@ export function FormStatus({ state, successLabel = "Saved" }: { state: ActionSta
     return (
       <p role="alert" className="flex items-center gap-1.5 text-[13px] text-ember">
         <CircleAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
-        {state.error}
+        {translateMessage(tr, state.error)}
       </p>
     );
   }
@@ -80,7 +84,7 @@ export function FormStatus({ state, successLabel = "Saved" }: { state: ActionSta
       {showSaved ? (
         <>
           <Check className="h-4 w-4" aria-hidden="true" />
-          {successLabel}
+          {tr(successLabel)}
         </>
       ) : null}
     </p>

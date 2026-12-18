@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { HANDOVER_STATUS_LABELS, type HandoverStatus } from "@/lib/ai/types";
 import { cn } from "@/lib/utils";
+import type { Translate } from "@/lib/i18n/translate";
 
 const tones = {
   brass: "text-brass bg-brass/10 border-brass/25",
@@ -21,6 +22,6 @@ export function Badge({ tone = "mute", children, dot = true }: { tone?: keyof ty
 
 const statusTone: Record<HandoverStatus, keyof typeof tones> = { new: "brass", in_progress: "steel", resolved: "sage" };
 
-export function HandoverStatusBadge({ status }: { status: HandoverStatus }) {
-  return <Badge tone={statusTone[status]}>{HANDOVER_STATUS_LABELS[status]}</Badge>;
+export function HandoverStatusBadge({ status, t = (s) => s }: { status: HandoverStatus; t?: Translate }) {
+  return <Badge tone={statusTone[status]}>{t(HANDOVER_STATUS_LABELS[status])}</Badge>;
 }
