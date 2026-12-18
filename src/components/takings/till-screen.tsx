@@ -1,6 +1,6 @@
 "use client";
 
-import { Banknote, CreditCard, Globe, LoaderCircle, Plus, QrCode, RotateCcw, X } from "lucide-react";
+import { Banknote, Check, CreditCard, Globe, LoaderCircle, Plus, QrCode, RotateCcw, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { CountryCode } from "@/lib/knowledge/country";
 import { Money } from "@/components/ui/money";
@@ -15,10 +15,10 @@ type Method = "card" | "cash";
 type Today = Record<string, { customers: number; total: number }>;
 
 const T: Record<Lang, Record<string, string>> = {
-  en: { language: "Language", inactive: "This till link isn’t active. Ask the owner for a new one.", tooMany: "Too many taps. Wait a moment.", tooLate: "Too late to undo. Ask the owner to cancel it.", method: "Choose cash or card.", enterAmount: "Enter an amount, for example 50.", belowFrom: "That’s below the starting price.", generic: "Something went wrong. Try again.", who: "Who’s cutting?", noBarber: "Shop", paid: "Paid by", card: "Card", cash: "Cash", tap: "Tap the service", other: "Other", amount: "Amount", save: "Save", cancel: "Cancel", logged: "Logged", undo: "Undo", undone: "Undone", today: "today", customers: "customers", commission: "commission", offline: "No internet. The payment wasn’t saved, try again.", from: "from", feedback: "Feedback", scan: "Scan to rate your visit", close: "Close", noServices: "Add services and prices in Zagency, or use Other." },
-  ar: { language: "اللغة", inactive: "رابط الكاشير غير فعّال. اطلب رابطًا جديدًا من صاحب المحل.", tooMany: "ضغطات كثيرة. انتظر لحظة.", tooLate: "فات وقت التراجع. اطلب من صاحب المحل إلغاءه.", method: "اختر نقدًا أو بطاقة.", enterAmount: "أدخل المبلغ، مثل 50.", belowFrom: "المبلغ أقل من السعر الأساسي.", generic: "حدث خطأ. حاول مرة أخرى.", who: "مين يحلق؟", noBarber: "المحل", paid: "طريقة الدفع", card: "بطاقة", cash: "نقدًا", tap: "اضغط على الخدمة", other: "أخرى", amount: "المبلغ", save: "حفظ", cancel: "إلغاء", logged: "تم التسجيل", undo: "تراجع", undone: "تم التراجع", today: "اليوم", customers: "عملاء", commission: "عمولة", offline: "لا يوجد إنترنت. لم يُحفظ الدفع، حاول مرة أخرى.", from: "من", feedback: "التقييم", scan: "امسح الرمز لتقييم زيارتك", close: "إغلاق", noServices: "أضف الخدمات والأسعار في Zagency، أو استخدم أخرى." },
-  ur: { language: "زبان", inactive: "یہ ٹل لنک فعال نہیں۔ مالک سے نیا لنک لیں۔", tooMany: "بہت زیادہ ٹیپ۔ تھوڑا انتظار کریں۔", tooLate: "واپس لینے کا وقت ختم۔ مالک سے منسوخ کروائیں۔", method: "نقد یا کارڈ منتخب کریں۔", enterAmount: "رقم درج کریں، مثلاً 50۔", belowFrom: "یہ رقم شروع کی قیمت سے کم ہے۔", generic: "کچھ غلط ہو گیا۔ دوبارہ کوشش کریں۔", who: "کون کاٹ رہا ہے؟", noBarber: "دکان", paid: "ادائیگی", card: "کارڈ", cash: "نقد", tap: "سروس پر ٹیپ کریں", other: "دیگر", amount: "رقم", save: "محفوظ کریں", cancel: "منسوخ", logged: "درج ہو گیا", undo: "واپس لیں", undone: "واپس لے لیا", today: "آج", customers: "گاہک", commission: "کمیشن", offline: "انٹرنیٹ نہیں۔ ادائیگی محفوظ نہیں ہوئی، دوبارہ کوشش کریں۔", from: "سے شروع", feedback: "رائے", scan: "اپنے وزٹ کی ریٹنگ کے لیے اسکین کریں", close: "بند کریں", noServices: "Zagency میں سروسز اور قیمتیں شامل کریں، یا دیگر استعمال کریں۔" },
-  hi: { language: "भाषा", inactive: "यह टिल लिंक चालू नहीं है। मालिक से नया लिंक लें।", tooMany: "बहुत ज़्यादा टैप। थोड़ा रुकें।", tooLate: "वापस लेने का समय खत्म। मालिक से रद्द करवाएँ।", method: "नकद या कार्ड चुनें।", enterAmount: "रकम डालें, जैसे 50।", belowFrom: "यह रकम शुरुआती कीमत से कम है।", generic: "कुछ गलत हुआ। फिर से कोशिश करें।", who: "कौन काट रहा है?", noBarber: "दुकान", paid: "भुगतान", card: "कार्ड", cash: "नकद", tap: "सेवा पर टैप करें", other: "अन्य", amount: "रकम", save: "सेव करें", cancel: "रद्द", logged: "दर्ज हो गया", undo: "वापस लें", undone: "वापस लिया", today: "आज", customers: "ग्राहक", commission: "कमीशन", offline: "इंटरनेट नहीं है। भुगतान सेव नहीं हुआ, फिर से कोशिश करें।", from: "से शुरू", feedback: "फ़ीडबैक", scan: "अपने अनुभव को रेट करने के लिए स्कैन करें", close: "बंद करें", noServices: "Zagency में सेवाएँ और कीमतें जोड़ें, या अन्य इस्तेमाल करें।" },
+  en: { onMachine: "Customer pays on your card machine", whenApproved: "Press Paid when the machine says approved", paidBtn: "Paid", sale: "Sale", language: "Language", inactive: "This till link isn’t active. Ask the owner for a new one.", tooMany: "Too many taps. Wait a moment.", tooLate: "Too late to undo. Ask the owner to cancel it.", method: "Choose cash or card.", enterAmount: "Enter an amount, for example 50.", belowFrom: "That’s below the starting price.", generic: "Something went wrong. Try again.", who: "Who’s cutting?", noBarber: "Shop", paid: "Paid by", card: "Card", cash: "Cash", tap: "Tap the service", other: "Other", amount: "Amount", save: "Save", cancel: "Cancel", logged: "Logged", undo: "Undo", undone: "Undone", today: "today", customers: "customers", commission: "commission", offline: "No internet. The payment wasn’t saved, try again.", from: "from", feedback: "Feedback", scan: "Scan to rate your visit", close: "Close", noServices: "Add services and prices in Zagency, or use Other." },
+  ar: { onMachine: "العميل يدفع على جهاز البطاقة", whenApproved: "اضغط «تم الدفع» عندما يظهر «مقبول» على الجهاز", paidBtn: "تم الدفع", sale: "بيع", language: "اللغة", inactive: "رابط الكاشير غير فعّال. اطلب رابطًا جديدًا من صاحب المحل.", tooMany: "ضغطات كثيرة. انتظر لحظة.", tooLate: "فات وقت التراجع. اطلب من صاحب المحل إلغاءه.", method: "اختر نقدًا أو بطاقة.", enterAmount: "أدخل المبلغ، مثل 50.", belowFrom: "المبلغ أقل من السعر الأساسي.", generic: "حدث خطأ. حاول مرة أخرى.", who: "مين يحلق؟", noBarber: "المحل", paid: "طريقة الدفع", card: "بطاقة", cash: "نقدًا", tap: "اضغط على الخدمة", other: "أخرى", amount: "المبلغ", save: "حفظ", cancel: "إلغاء", logged: "تم التسجيل", undo: "تراجع", undone: "تم التراجع", today: "اليوم", customers: "عملاء", commission: "عمولة", offline: "لا يوجد إنترنت. لم يُحفظ الدفع، حاول مرة أخرى.", from: "من", feedback: "التقييم", scan: "امسح الرمز لتقييم زيارتك", close: "إغلاق", noServices: "أضف الخدمات والأسعار في Zagency، أو استخدم أخرى." },
+  ur: { onMachine: "گاہک آپ کی کارڈ مشین پر ادائیگی کرے", whenApproved: "جب مشین «منظور» دکھائے تو «ادا ہو گیا» دبائیں", paidBtn: "ادا ہو گیا", sale: "فروخت", language: "زبان", inactive: "یہ ٹل لنک فعال نہیں۔ مالک سے نیا لنک لیں۔", tooMany: "بہت زیادہ ٹیپ۔ تھوڑا انتظار کریں۔", tooLate: "واپس لینے کا وقت ختم۔ مالک سے منسوخ کروائیں۔", method: "نقد یا کارڈ منتخب کریں۔", enterAmount: "رقم درج کریں، مثلاً 50۔", belowFrom: "یہ رقم شروع کی قیمت سے کم ہے۔", generic: "کچھ غلط ہو گیا۔ دوبارہ کوشش کریں۔", who: "کون کاٹ رہا ہے؟", noBarber: "دکان", paid: "ادائیگی", card: "کارڈ", cash: "نقد", tap: "سروس پر ٹیپ کریں", other: "دیگر", amount: "رقم", save: "محفوظ کریں", cancel: "منسوخ", logged: "درج ہو گیا", undo: "واپس لیں", undone: "واپس لے لیا", today: "آج", customers: "گاہک", commission: "کمیشن", offline: "انٹرنیٹ نہیں۔ ادائیگی محفوظ نہیں ہوئی، دوبارہ کوشش کریں۔", from: "سے شروع", feedback: "رائے", scan: "اپنے وزٹ کی ریٹنگ کے لیے اسکین کریں", close: "بند کریں", noServices: "Zagency میں سروسز اور قیمتیں شامل کریں، یا دیگر استعمال کریں۔" },
+  hi: { onMachine: "ग्राहक आपकी कार्ड मशीन पर भुगतान करे", whenApproved: "जब मशीन «मंज़ूर» दिखाए तो «भुगतान हो गया» दबाएँ", paidBtn: "भुगतान हो गया", sale: "बिक्री", language: "भाषा", inactive: "यह टिल लिंक चालू नहीं है। मालिक से नया लिंक लें।", tooMany: "बहुत ज़्यादा टैप। थोड़ा रुकें।", tooLate: "वापस लेने का समय खत्म। मालिक से रद्द करवाएँ।", method: "नकद या कार्ड चुनें।", enterAmount: "रकम डालें, जैसे 50।", belowFrom: "यह रकम शुरुआती कीमत से कम है।", generic: "कुछ गलत हुआ। फिर से कोशिश करें।", who: "कौन काट रहा है?", noBarber: "दुकान", paid: "भुगतान", card: "कार्ड", cash: "नकद", tap: "सेवा पर टैप करें", other: "अन्य", amount: "रकम", save: "सेव करें", cancel: "रद्द", logged: "दर्ज हो गया", undo: "वापस लें", undone: "वापस लिया", today: "आज", customers: "ग्राहक", commission: "कमीशन", offline: "इंटरनेट नहीं है। भुगतान सेव नहीं हुआ, फिर से कोशिश करें।", from: "से शुरू", feedback: "फ़ीडबैक", scan: "अपने अनुभव को रेट करने के लिए स्कैन करें", close: "बंद करें", noServices: "Zagency में सेवाएँ और कीमतें जोड़ें, या अन्य इस्तेमाल करें।" },
 };
 
 const STORE = "zag_till";
@@ -57,6 +57,8 @@ export function TillScreen({
   const [last, setLast] = useState<{ id: string; text: ReactNode; at: number; qr: string | null } | null>(null);
   const [showQr, setShowQr] = useState<string | null>(null);
   const [pad, setPad] = useState<{ service: TillService | null; value: string } | null>(null);
+  // Card payments wait on this screen until the shop's own card machine approves.
+  const [charge, setCharge] = useState<{ service: TillService | null; amount: number | null; shown: number } | null>(null);
   const t = T[lang];
   const nameOf = (s: TillService) => serviceNameIn(s.names, s.name, lang);
   const money = (n: number) => <Money value={n} country={country} />;
@@ -118,6 +120,7 @@ export function TillScreen({
       });
       setMethod("card");
       setPad(null);
+      setCharge(null);
     } catch (e) {
       setError(e instanceof TypeError ? t.offline : t[SERVER_ERRORS[(e as Error).message] ?? "generic"]);
     } finally {
@@ -139,8 +142,16 @@ export function TillScreen({
     }
   }
 
+  /** Cash is saved straight away; card first shows the amount to put on the card machine. */
+  function take(service: TillService | null, amount: number | null, shown: number) {
+    if (method === "card") {
+      setError(null);
+      setCharge({ service, amount, shown });
+    } else void pay(service, amount);
+  }
+
   function tapService(s: TillService) {
-    if (s.price !== null && !s.priceFrom) void pay(s, null);
+    if (s.price !== null && !s.priceFrom) take(s, null, s.price);
     else setPad({ service: s, value: s.price !== null ? String(s.price) : "" });
   }
 
@@ -277,7 +288,7 @@ export function TillScreen({
           onSubmit={(e) => {
             e.preventDefault();
             const n = Number(pad.value.replace(",", "."));
-            if (Number.isFinite(n) && n > 0) void pay(pad.service, n);
+            if (Number.isFinite(n) && n > 0) take(pad.service, n, n);
           }}
         >
           <label htmlFor="till-amount" className="text-[14px] text-mute">
@@ -321,6 +332,49 @@ export function TillScreen({
           </div>
         ) : null}
       </div>
+      {charge ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/90 p-4" role="dialog" aria-modal="true" aria-label={t.onMachine}>
+          <div className="w-full max-w-[380px] overflow-hidden rounded-[28px] bg-white text-[#16161a] shadow-2xl">
+            <div className="flex items-center justify-between gap-3 px-6 pt-6">
+              <span className="rounded-md bg-[#16161a] px-2.5 py-1 text-[13px] font-semibold text-white">{t.sale}</span>
+              <span className="text-[30px] font-semibold tnum">{money(charge.shown)}</span>
+            </div>
+            <p className="truncate px-6 pt-1 text-end text-[15px] text-[#6b6b73]">
+              {charge.service ? nameOf(charge.service) : t.other}
+              {me ? ` · ${me.name}` : ""}
+            </p>
+            <CardMachineArt className="mx-auto mt-4 h-40 w-auto" />
+            <div className="mt-2 flex justify-center gap-2.5" aria-hidden="true">
+              {[0, 1, 2, 3].map((i) => (
+                <span
+                  key={i}
+                  className={`h-3 w-3 rounded-full ${i === 0 ? "bg-[#3aa757]" : "bg-[#dcdce0] motion-safe:animate-pulse"}`}
+                  style={i ? { animationDelay: `${i * 250}ms` } : undefined}
+                />
+              ))}
+            </div>
+            <p className="mt-4 px-6 text-center text-[20px] font-semibold leading-snug">{t.onMachine}</p>
+            <p className="mt-1 px-6 text-center text-[15px] text-[#6b6b73]">{t.whenApproved}</p>
+            <div className="mt-6 grid gap-2 px-6 pb-6">
+              <button
+                type="button"
+                autoFocus
+                disabled={busy}
+                onClick={() => void pay(charge.service, charge.amount)}
+                className="flex h-20 items-center justify-center gap-3 rounded-2xl bg-[#3aa757] text-[24px] font-semibold text-white active:scale-[0.98] disabled:opacity-60"
+              >
+                {busy ? <LoaderCircle className="h-8 w-8 animate-spin" aria-hidden="true" /> : <Check className="h-9 w-9" aria-hidden="true" />}
+                {t.paidBtn}
+              </button>
+              <button type="button" disabled={busy} onClick={() => setCharge(null)} className="h-14 rounded-2xl border border-[#dcdce0] text-[17px] text-[#4a4a52]">
+                {t.cancel}
+              </button>
+              {error ? <p className="text-center text-[15px] text-[#c2412d]">{error}</p> : null}
+            </div>
+            <p className="border-t border-[#ececef] py-3 text-center text-[12px] text-[#9a9aa2]">Zagency</p>
+          </div>
+        </div>
+      ) : null}
       {showQr ? (
         <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-ink/95 p-6" role="dialog" aria-modal="true" aria-label={t.scan}>
           <p className="text-center text-[22px] font-medium text-chalk">{t.scan}</p>
@@ -332,5 +386,25 @@ export function TillScreen({
         </div>
       ) : null}
     </main>
+  );
+}
+
+/** A card machine with a card being tapped on it. Our own drawing, no brand marks. */
+function CardMachineArt({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 200 160" className={className} aria-hidden="true" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="58" y="22" width="84" height="130" rx="14" fill="#f2f2f4" stroke="#16161a" strokeWidth="4" />
+      <rect x="70" y="34" width="60" height="38" rx="5" fill="#16161a" />
+      <path d="M90 53h20" stroke="#3aa757" strokeWidth="4" />
+      {[0, 1, 2].map((r) =>
+        [0, 1, 2].map((c) => <circle key={`${r}${c}`} cx={80 + c * 20} cy={90 + r * 17} r="5" fill="#c9c9cf" />),
+      )}
+      <g transform="rotate(-18 150 60)">
+        <rect x="118" y="34" width="66" height="44" rx="7" fill="#c9a35e" stroke="#16161a" strokeWidth="4" />
+        <rect x="128" y="46" width="14" height="10" rx="2" fill="#16161a" />
+        <path d="M128 68h30" stroke="#16161a" strokeWidth="3" />
+      </g>
+      <path d="M40 46c-6 6-6 16 0 22M30 38c-11 11-11 27 0 38M20 30c-16 16-16 38 0 54" stroke="#16161a" strokeWidth="4" />
+    </svg>
   );
 }
