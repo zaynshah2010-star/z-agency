@@ -73,7 +73,8 @@ export default function PrivacyPage() {
             <li>
               <strong>Customer feedback.</strong> Star ratings, comments and optional voice notes that customers leave after a visit, with the
               barber's name, so the shop owner can read and listen to them. Voice notes are stored privately; only that shop's owner can play
-              them, and the customer's phone asks before the microphone is used.
+              them, and the customer's phone asks before the microphone is used. The recording is deleted after 90 days; its text version stays
+              with the feedback.
             </li>
             <li>
               <strong>Billing.</strong> When you buy a package through Whop, we receive your email address, which package you bought, the

@@ -231,6 +231,11 @@ export default async function TakingsPage({ searchParams }: { searchParams: Prom
                           <p className="text-[12.5px] text-mute">{t("No text version yet.")}</p>
                         )}
                       </div>
+                    ) : f.voice_transcript ? (
+                      <p dir="auto" className="mt-2 text-[13.5px] leading-relaxed text-soft">
+                        <span className="text-mute">{t("Voice note (deleted after 90 days), text version:")} </span>
+                        {f.voice_transcript}
+                      </p>
                     ) : null}
                   </li>
                 ))}

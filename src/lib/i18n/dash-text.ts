@@ -2,6 +2,7 @@
 
 export const DASH_TEXT: Record<"ar" | "ur" | "hi", Record<string, string>> = {
   ar: {
+    "Voice note (deleted after 90 days), text version:": "رسالة صوتية (حُذفت بعد 90 يومًا)، النص:",
     "The dashboard couldn't load": "تعذّر تحميل لوحة التحكم",
     "We couldn't reach the database. Check your internet connection and your Supabase project, then try again.": "تعذّر الوصول إلى قاعدة البيانات. تحقق من اتصالك بالإنترنت ومن مشروع Supabase، ثم حاول مرة أخرى.",
     "Try again": "حاول مرة أخرى",
@@ -454,6 +455,7 @@ export const DASH_TEXT: Record<"ar" | "ur" | "hi", Record<string, string>> = {
     "{label} isn't a valid email address.": "{label} ليس بريدًا إلكترونيًا صحيحًا.",
   },
   ur: {
+    "Voice note (deleted after 90 days), text version:": "وائس نوٹ (90 دن بعد حذف)، تحریری متن:",
     "The dashboard couldn't load": "ڈیش بورڈ لوڈ نہیں ہو سکا",
     "We couldn't reach the database. Check your internet connection and your Supabase project, then try again.": "ڈیٹا بیس تک رسائی نہیں ہو سکی۔ اپنا انٹرنیٹ کنکشن اور Supabase پروجیکٹ چیک کریں، پھر دوبارہ کوشش کریں۔",
     "Try again": "دوبارہ کوشش کریں",
@@ -906,6 +908,7 @@ export const DASH_TEXT: Record<"ar" | "ur" | "hi", Record<string, string>> = {
     "{label} isn't a valid email address.": "{label} درست ای میل ایڈریس نہیں۔",
   },
   hi: {
+    "Voice note (deleted after 90 days), text version:": "वॉइस नोट (90 दिन बाद हटाया गया), लिखित रूप:",
     "The dashboard couldn't load": "डैशबोर्ड लोड नहीं हो सका",
     "We couldn't reach the database. Check your internet connection and your Supabase project, then try again.": "डेटाबेस तक नहीं पहुँच पाए। अपना इंटरनेट कनेक्शन और Supabase प्रोजेक्ट जाँचें, फिर दोबारा कोशिश करें।",
     "Try again": "फिर से कोशिश करें",

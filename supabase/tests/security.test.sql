@@ -467,4 +467,11 @@ insert into public.services (business_id, service_name, icon, name_i18n) select 
 select test.check((select count(*) from public.services where icon = 'fade' and name_i18n ->> 'ar' = 'تدريج') = 1, 'a known picture and an Arabic name are fine');
 reset role;
 
+-- Storage usage on the Super Admin page
+select test.as_user('aaaaaaaa-0000-4000-8000-000000000001');
+select test.refused($$select * from public.admin_storage_usage()$$, 'owner cannot read platform storage usage');
+select test.as_user('adadadad-0000-4000-8000-000000000003');
+select test.check((select database_bytes > 0 from public.admin_storage_usage()), 'admin sees database size');
+reset role;
+
 \echo 'All database security tests passed.'

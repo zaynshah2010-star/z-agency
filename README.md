@@ -253,7 +253,7 @@ The till has no login: the link is the key. Only its SHA-256 is stored, it can b
 
 After each payment the till offers a **Feedback** QR code. The customer scans it on their own phone, picks 1 to 5 stars (in English, Arabic, Urdu or Hindi) and can leave a comment; the rating is tied to that visit and its barber, once. A shop-wide link (shown with its QR on the Takings page, for a counter card or NFC tag) lets customers rate any visit and pick their barber. Customers who give 4 or 5 stars are invited to leave a Google review, if the owner adds the shop's review link under Business info. Ratings appear on the Takings page and in the end-of-day report, unhappy ones first. Customers write only through `/api/feedback` (rate limited); owners can read ratings but not change or delete them.
 
-**Voice notes.** Customers can also record up to a minute on the feedback page (their phone asks before the microphone is used; the stars and comment still work if they say no). The file is checked to be real audio, stored in the private `feedback-voice` bucket (no storage policies, so only the server can read or write it) and played on the Takings page through a one-hour signed link. If `GROQ_API_KEY` is set, Groq's Whisper adds a text version after the customer has their reply; unhappy voice notes show in the end-of-day report as text.
+**Voice notes.** Customers can also record up to a minute on the feedback page (their phone asks before the microphone is used; the stars and comment still work if they say no). The file is checked to be real audio, stored in the private `feedback-voice` bucket (no storage policies, so only the server can read or write it) and played on the Takings page through a one-hour signed link. If `GROQ_API_KEY` is set, Groq's Whisper adds a text version after the customer has their reply; unhappy voice notes show in the end-of-day report as text. Recordings are deleted after 90 days by the nightly cleanup (below); the text version stays.
 
 ### Phone receptionist (testing)
 
@@ -272,6 +272,29 @@ Not integrated yet. The parts that are ready: `apply_billing_event()` in the dat
 ### Development access
 
 Set `ZAGENCY_DEV_BYPASS=true` to let a Super Admin use every feature without a subscription while testing. It only works when `VERCEL_ENV` is `preview` or `development`, or, off Vercel, when `NODE_ENV` is `development` (`next dev`). It's ignored in production even if set, never changes a subscription, and shows a banner while it's on.
+
+## Backups, cleanup and storage
+
+**Nightly backup.** `.github/workflows/backup.yml` dumps the database every night at 02:30 Riyadh time, encrypts it with AES-256 and keeps it for 30 days as a GitHub Actions artifact. Nothing is stored unencrypted. Set it up once:
+
+1. Supabase → your project → **Connect** → copy the **Session pooler** connection string (port 5432) and put your database password in it.
+2. GitHub → this repository → **Settings → Secrets and variables → Actions → New repository secret**:
+   - `SUPABASE_DB_URL`: that connection string.
+   - `BACKUP_PASSPHRASE`: a long random passphrase (20+ characters). Keep a copy somewhere safe; without it the backups can't be opened.
+3. **Actions → Nightly database backup → Run workflow** to test it. A green run with a `zagency-db-YYYY-MM-DD` artifact means it works.
+
+To restore: download the artifact, then
+
+```
+gpg -d zagency-db-YYYY-MM-DD.tar.gz.gpg | tar -xz
+psql "$NEW_DB_URL" -f roles.sql -f schema.sql -f data.sql
+```
+
+Voice-note audio isn't in the backup (only the database is); their text versions are.
+
+**Nightly cleanup.** Vercel Cron calls `/api/cron/cleanup` at 04:00 Riyadh time (`vercel.json`). It deletes voice-note recordings older than 90 days and keeps their text. Set `CRON_SECRET` in Vercel (a random string of 16+ characters); without it the route refuses every call.
+
+**Storage.** The Super Admin overview shows database and file usage against the Supabase plan, and turns red at 70%. It assumes the Free plan (500 MB database, 1 GB files); after upgrading, set `SUPABASE_PLAN=pro` in Vercel.
 
 ## Super Admin
 

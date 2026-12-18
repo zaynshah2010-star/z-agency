@@ -5,12 +5,22 @@ import { EmptyState, PageHeader, Panel } from "@/components/ui/panel";
 import { ACCESS_STATUSES, aiHandledPercent, AUDIT_LABELS, loadAudit, loadShops, loadSubscriptions, setupGaps, shopState } from "@/lib/admin/shops";
 import { requireAdmin } from "@/lib/auth/admin";
 import { formatRelative } from "@/lib/time";
+import { currentPlan, formatBytes, usageMeters } from "@/lib/maintenance/usage";
+import { VOICE_KEEP_DAYS } from "@/lib/maintenance/cleanup";
 
 export const metadata = { title: "Super Admin" };
 
 export default async function AdminOverviewPage() {
   const { supabase } = await requireAdmin();
-  const [shops, audit, payments] = await Promise.all([loadShops(supabase), loadAudit(supabase, 6), loadSubscriptions(supabase, 500)]);
+  const [shops, audit, payments, usageRes] = await Promise.all([
+    loadShops(supabase),
+    loadAudit(supabase, 6),
+    loadSubscriptions(supabase, 500),
+    supabase.rpc("admin_storage_usage"),
+  ]);
+  const usageRow = (usageRes.data as { database_bytes: number; file_bytes: number; voice_notes: number }[] | null)?.[0] ?? null;
+  const plan = currentPlan(process.env.SUPABASE_PLAN);
+  const meters = usageRow ? usageMeters(Number(usageRow.database_bytes), Number(usageRow.file_bytes), plan) : null;
   const unmatched = payments.filter((p) => !p.business_id && ACCESS_STATUSES.includes(p.status)).length;
 
   const weekAgo = Date.now() - 7 * 864e5;
@@ -146,6 +156,33 @@ export default async function AdminOverviewPage() {
               </li>
             ))}
           </ul>
+        )}
+      </Panel>
+      <Panel
+        title="Storage"
+        description={`Supabase ${plan === "pro" ? "Pro" : "Free"} plan. Voice notes are deleted after ${VOICE_KEEP_DAYS} days; their text stays. A warning shows at 70%.`}
+        className="mt-8"
+      >
+        {meters ? (
+          <div className="grid gap-6 sm:grid-cols-2">
+            {meters.map((m) => (
+              <div key={m.label}>
+                <div className="flex items-baseline justify-between gap-3 text-sm">
+                  <span className="text-chalk">{m.label}</span>
+                  <span className={`tnum ${m.warn ? "text-ember" : "text-mute"}`}>
+                    {formatBytes(m.used)} of {formatBytes(m.limit)} · {Math.round(m.share * 100)}%
+                  </span>
+                </div>
+                <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-graphite" role="meter" aria-label={m.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(m.share * 100)}>
+                  <div className={`h-full rounded-full ${m.warn ? "bg-ember" : "bg-sage"}`} style={{ width: `${Math.min(100, Math.max(1, m.share * 100))}%` }} />
+                </div>
+                {m.warn ? <p className="mt-2 text-[13px] text-ember">Over 70%. Upgrade Supabase to Pro, then set SUPABASE_PLAN=pro in Vercel.</p> : null}
+              </div>
+            ))}
+            <p className="text-xs text-mute sm:col-span-2">{usageRow?.voice_notes ?? 0} voice notes stored.</p>
+          </div>
+        ) : (
+          <p className="text-sm text-mute">Couldn&apos;t read storage usage right now.</p>
         )}
       </Panel>
     </>
