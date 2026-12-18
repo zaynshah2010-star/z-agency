@@ -51,6 +51,8 @@ export interface ServiceRow {
   price_from: boolean;
   duration_minutes: number | null;
   sort_order: number;
+  icon?: string | null;
+  name_i18n?: unknown;
 }
 
 export interface StaffRow {

@@ -460,6 +460,11 @@ reset role;
 set role service_role;
 select test.refused($$update public.feedback set voice_path = '../other-shop/secret.webm', voice_seconds = 5$$, 'voice note paths must be shop/feedback ids');
 select test.refused($$update public.feedback set voice_path = 'aaaaaaaa-0000-4000-8000-000000000001/bbbbbbbb-0000-4000-8000-000000000002.webm', voice_seconds = 61$$, 'voice notes are a minute at most');
+set role service_role;
+select test.refused($$insert into public.services (business_id, service_name, icon) select id, 'Fade', 'rocket' from public.businesses limit 1$$, 'services only take known pictures');
+select test.refused($$insert into public.services (business_id, service_name, name_i18n) select id, 'Fade', '{"fr": "x"}' from public.businesses limit 1$$, 'service names only in the till languages');
+insert into public.services (business_id, service_name, icon, name_i18n) select id, 'Fade', 'fade', '{"ar": "تدريج"}' from public.businesses limit 1;
+select test.check((select count(*) from public.services where icon = 'fade' and name_i18n ->> 'ar' = 'تدريج') = 1, 'a known picture and an Arabic name are fine');
 reset role;
 
 \echo 'All database security tests passed.'

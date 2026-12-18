@@ -1,4 +1,6 @@
 import { isValidTime } from "../knowledge/format";
+import { isServiceIcon, type ServiceIconKind } from "../takings/service-icons";
+import { parseServiceNames, type ServiceNames } from "../i18n/service-names";
 import { isCountry, type CountryCode } from "../knowledge/country";
 import { DAY_KEYS, DAY_LABELS, TONES, type OpeningHours, type Tone } from "../knowledge/types";
 import { isAllowedWebhookUrl } from "../handover/notify";
@@ -141,8 +143,20 @@ export function parseServiceForm(fd: FormData) {
   if (!fields.ok) return fields;
   return {
     ok: true as const,
-    value: { ...fields.value, price, price_from: fd.get("price_from") === "on", duration_minutes: duration },
+    value: {
+      ...fields.value,
+      price,
+      price_from: fd.get("price_from") === "on",
+      duration_minutes: duration,
+      // "auto" (or anything unknown) means: pick a picture from the name.
+      icon: isServiceIcon(fd.get("icon")) ? (fd.get("icon") as ServiceIconKind) : null,
+    },
   };
+}
+
+/** Names the owner typed for the till in other languages. Blank ones are filled in automatically. */
+export function parseServiceNameFields(fd: FormData): ServiceNames {
+  return parseServiceNames({ en: fd.get("name_en"), ar: fd.get("name_ar"), ur: fd.get("name_ur"), hi: fd.get("name_hi") });
 }
 
 export function parseFaqForm(fd: FormData) {

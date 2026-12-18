@@ -1,6 +1,6 @@
 "use client";
 
-import { Banknote, CreditCard, LoaderCircle, Plus, QrCode, RotateCcw, X } from "lucide-react";
+import { Banknote, CreditCard, Globe, LoaderCircle, Plus, QrCode, RotateCcw, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { CountryCode } from "@/lib/knowledge/country";
 import { Money } from "@/components/ui/money";
@@ -8,18 +8,30 @@ import type { ReactNode } from "react";
 import { isLang, LANG_META, LANGS, type Lang } from "@/lib/i18n/languages";
 import { cn } from "@/lib/utils";
 import type { TillBarber, TillService } from "@/lib/takings/till";
+import { serviceNameIn } from "@/lib/i18n/service-names";
+import { ServiceIcon } from "./service-icon";
 
 type Method = "card" | "cash";
 type Today = Record<string, { customers: number; total: number }>;
 
 const T: Record<Lang, Record<string, string>> = {
-  en: { who: "Who’s cutting?", noBarber: "Shop", paid: "Paid by", card: "Card", cash: "Cash", tap: "Tap the service", other: "Other", amount: "Amount", save: "Save", cancel: "Cancel", logged: "Logged", undo: "Undo", undone: "Undone", today: "today", customers: "customers", commission: "commission", offline: "No internet. The payment wasn’t saved, try again.", from: "from", feedback: "Feedback", scan: "Scan to rate your visit", close: "Close", noServices: "Add services and prices in Zagency, or use Other." },
-  ar: { who: "مين يحلق؟", noBarber: "المحل", paid: "طريقة الدفع", card: "بطاقة", cash: "نقدًا", tap: "اضغط على الخدمة", other: "أخرى", amount: "المبلغ", save: "حفظ", cancel: "إلغاء", logged: "تم التسجيل", undo: "تراجع", undone: "تم التراجع", today: "اليوم", customers: "عملاء", commission: "عمولة", offline: "لا يوجد إنترنت. لم يُحفظ الدفع، حاول مرة أخرى.", from: "من", feedback: "التقييم", scan: "امسح الرمز لتقييم زيارتك", close: "إغلاق", noServices: "أضف الخدمات والأسعار في Zagency، أو استخدم أخرى." },
-  ur: { who: "کون کاٹ رہا ہے؟", noBarber: "دکان", paid: "ادائیگی", card: "کارڈ", cash: "نقد", tap: "سروس پر ٹیپ کریں", other: "دیگر", amount: "رقم", save: "محفوظ کریں", cancel: "منسوخ", logged: "درج ہو گیا", undo: "واپس لیں", undone: "واپس لے لیا", today: "آج", customers: "گاہک", commission: "کمیشن", offline: "انٹرنیٹ نہیں۔ ادائیگی محفوظ نہیں ہوئی، دوبارہ کوشش کریں۔", from: "سے شروع", feedback: "رائے", scan: "اپنے وزٹ کی ریٹنگ کے لیے اسکین کریں", close: "بند کریں", noServices: "Zagency میں سروسز اور قیمتیں شامل کریں، یا دیگر استعمال کریں۔" },
-  hi: { who: "कौन काट रहा है?", noBarber: "दुकान", paid: "भुगतान", card: "कार्ड", cash: "नकद", tap: "सेवा पर टैप करें", other: "अन्य", amount: "रकम", save: "सेव करें", cancel: "रद्द", logged: "दर्ज हो गया", undo: "वापस लें", undone: "वापस लिया", today: "आज", customers: "ग्राहक", commission: "कमीशन", offline: "इंटरनेट नहीं है। भुगतान सेव नहीं हुआ, फिर से कोशिश करें।", from: "से शुरू", feedback: "फ़ीडबैक", scan: "अपने अनुभव को रेट करने के लिए स्कैन करें", close: "बंद करें", noServices: "Zagency में सेवाएँ और कीमतें जोड़ें, या अन्य इस्तेमाल करें।" },
+  en: { language: "Language", inactive: "This till link isn’t active. Ask the owner for a new one.", tooMany: "Too many taps. Wait a moment.", tooLate: "Too late to undo. Ask the owner to cancel it.", method: "Choose cash or card.", enterAmount: "Enter an amount, for example 50.", belowFrom: "That’s below the starting price.", generic: "Something went wrong. Try again.", who: "Who’s cutting?", noBarber: "Shop", paid: "Paid by", card: "Card", cash: "Cash", tap: "Tap the service", other: "Other", amount: "Amount", save: "Save", cancel: "Cancel", logged: "Logged", undo: "Undo", undone: "Undone", today: "today", customers: "customers", commission: "commission", offline: "No internet. The payment wasn’t saved, try again.", from: "from", feedback: "Feedback", scan: "Scan to rate your visit", close: "Close", noServices: "Add services and prices in Zagency, or use Other." },
+  ar: { language: "اللغة", inactive: "رابط الكاشير غير فعّال. اطلب رابطًا جديدًا من صاحب المحل.", tooMany: "ضغطات كثيرة. انتظر لحظة.", tooLate: "فات وقت التراجع. اطلب من صاحب المحل إلغاءه.", method: "اختر نقدًا أو بطاقة.", enterAmount: "أدخل المبلغ، مثل 50.", belowFrom: "المبلغ أقل من السعر الأساسي.", generic: "حدث خطأ. حاول مرة أخرى.", who: "مين يحلق؟", noBarber: "المحل", paid: "طريقة الدفع", card: "بطاقة", cash: "نقدًا", tap: "اضغط على الخدمة", other: "أخرى", amount: "المبلغ", save: "حفظ", cancel: "إلغاء", logged: "تم التسجيل", undo: "تراجع", undone: "تم التراجع", today: "اليوم", customers: "عملاء", commission: "عمولة", offline: "لا يوجد إنترنت. لم يُحفظ الدفع، حاول مرة أخرى.", from: "من", feedback: "التقييم", scan: "امسح الرمز لتقييم زيارتك", close: "إغلاق", noServices: "أضف الخدمات والأسعار في Zagency، أو استخدم أخرى." },
+  ur: { language: "زبان", inactive: "یہ ٹل لنک فعال نہیں۔ مالک سے نیا لنک لیں۔", tooMany: "بہت زیادہ ٹیپ۔ تھوڑا انتظار کریں۔", tooLate: "واپس لینے کا وقت ختم۔ مالک سے منسوخ کروائیں۔", method: "نقد یا کارڈ منتخب کریں۔", enterAmount: "رقم درج کریں، مثلاً 50۔", belowFrom: "یہ رقم شروع کی قیمت سے کم ہے۔", generic: "کچھ غلط ہو گیا۔ دوبارہ کوشش کریں۔", who: "کون کاٹ رہا ہے؟", noBarber: "دکان", paid: "ادائیگی", card: "کارڈ", cash: "نقد", tap: "سروس پر ٹیپ کریں", other: "دیگر", amount: "رقم", save: "محفوظ کریں", cancel: "منسوخ", logged: "درج ہو گیا", undo: "واپس لیں", undone: "واپس لے لیا", today: "آج", customers: "گاہک", commission: "کمیشن", offline: "انٹرنیٹ نہیں۔ ادائیگی محفوظ نہیں ہوئی، دوبارہ کوشش کریں۔", from: "سے شروع", feedback: "رائے", scan: "اپنے وزٹ کی ریٹنگ کے لیے اسکین کریں", close: "بند کریں", noServices: "Zagency میں سروسز اور قیمتیں شامل کریں، یا دیگر استعمال کریں۔" },
+  hi: { language: "भाषा", inactive: "यह टिल लिंक चालू नहीं है। मालिक से नया लिंक लें।", tooMany: "बहुत ज़्यादा टैप। थोड़ा रुकें।", tooLate: "वापस लेने का समय खत्म। मालिक से रद्द करवाएँ।", method: "नकद या कार्ड चुनें।", enterAmount: "रकम डालें, जैसे 50।", belowFrom: "यह रकम शुरुआती कीमत से कम है।", generic: "कुछ गलत हुआ। फिर से कोशिश करें।", who: "कौन काट रहा है?", noBarber: "दुकान", paid: "भुगतान", card: "कार्ड", cash: "नकद", tap: "सेवा पर टैप करें", other: "अन्य", amount: "रकम", save: "सेव करें", cancel: "रद्द", logged: "दर्ज हो गया", undo: "वापस लें", undone: "वापस लिया", today: "आज", customers: "ग्राहक", commission: "कमीशन", offline: "इंटरनेट नहीं है। भुगतान सेव नहीं हुआ, फिर से कोशिश करें।", from: "से शुरू", feedback: "फ़ीडबैक", scan: "अपने अनुभव को रेट करने के लिए स्कैन करें", close: "बंद करें", noServices: "Zagency में सेवाएँ और कीमतें जोड़ें, या अन्य इस्तेमाल करें।" },
 };
 
 const STORE = "zag_till";
+
+// The server answers in English; show its messages in the till's language.
+const SERVER_ERRORS: Record<string, string> = {
+  "This till link isn't active. Ask the owner for a new one.": "inactive",
+  "Too many taps. Wait a moment.": "tooMany",
+  "Too late to undo. Ask the owner to cancel it.": "tooLate",
+  "Choose cash or card.": "method",
+  "Enter an amount, for example 50 or 47.50.": "enterAmount",
+  "That's below the starting price.": "belowFrom",
+};
 
 export function TillScreen({
   token,
@@ -46,6 +58,7 @@ export function TillScreen({
   const [showQr, setShowQr] = useState<string | null>(null);
   const [pad, setPad] = useState<{ service: TillService | null; value: string } | null>(null);
   const t = T[lang];
+  const nameOf = (s: TillService) => serviceNameIn(s.names, s.name, lang);
   const money = (n: number) => <Money value={n} country={country} />;
 
   useEffect(() => {
@@ -92,7 +105,7 @@ export function TillScreen({
     setError(null);
     try {
       const data = await call({ barberId, serviceId: service?.id ?? null, amount, method });
-      const name = service?.name ?? t.other;
+      const name = service ? nameOf(service) : t.other;
       setLast({
         id: data!.paymentId!,
         text: (
@@ -106,7 +119,7 @@ export function TillScreen({
       setMethod("card");
       setPad(null);
     } catch (e) {
-      setError(e instanceof TypeError ? t.offline : (e as Error).message);
+      setError(e instanceof TypeError ? t.offline : t[SERVER_ERRORS[(e as Error).message] ?? "generic"]);
     } finally {
       setBusy(false);
     }
@@ -120,7 +133,7 @@ export function TillScreen({
       setLast(null);
       setError(null);
     } catch (e) {
-      setError(e instanceof TypeError ? t.offline : (e as Error).message);
+      setError(e instanceof TypeError ? t.offline : t[SERVER_ERRORS[(e as Error).message] ?? "generic"]);
     } finally {
       setBusy(false);
     }
@@ -150,23 +163,26 @@ export function TillScreen({
             ) : null}
           </p>
         </div>
-        <select
-          value={lang}
-          onChange={(e) => isLang(e.target.value) && setLang(e.target.value)}
-          aria-label="Language"
-          className="h-10 rounded-full border border-line-strong bg-transparent px-3 text-[14px] text-soft"
-        >
-          {LANGS.map((l) => (
-            <option key={l} value={l} className="bg-charcoal">
-              {LANG_META[l].native}
-            </option>
-          ))}
-        </select>
+        <label className="flex h-12 shrink-0 items-center gap-2 rounded-full border border-line-strong px-3 text-soft">
+          <Globe className="h-5 w-5" aria-hidden="true" />
+          <select
+            value={lang}
+            onChange={(e) => isLang(e.target.value) && setLang(e.target.value)}
+            aria-label={t.language}
+            className="bg-transparent text-[16px] text-chalk focus:outline-none"
+          >
+            {LANGS.map((l) => (
+              <option key={l} value={l} className="bg-charcoal">
+                {LANG_META[l].native}
+              </option>
+            ))}
+          </select>
+        </label>
       </header>
 
       {barbers.length > 0 ? (
         <section aria-label={t.who}>
-          <p className="mb-2 text-[14px] text-mute">{t.who}</p>
+          <p className="mb-3 text-[17px] text-soft">{t.who}</p>
           <div className="flex flex-wrap gap-2">
             {barbers.map((b) => (
               <button
@@ -175,10 +191,16 @@ export function TillScreen({
                 onClick={() => setBarberId(b.id)}
                 aria-pressed={b.id === barberId}
                 className={cn(
-                  "h-12 rounded-full border px-5 text-[16px] transition-colors",
+                  "flex h-16 items-center gap-3 rounded-full border ps-2 pe-6 text-[19px] font-medium transition-colors",
                   b.id === barberId ? "border-brass bg-brass text-ink" : "border-line-strong text-soft hover:text-chalk",
                 )}
               >
+                <span
+                  aria-hidden="true"
+                  className={cn("grid h-12 w-12 place-items-center rounded-full text-[20px] font-semibold", b.id === barberId ? "bg-ink/15" : "bg-graphite text-chalk")}
+                >
+                  {b.name.trim().charAt(0).toUpperCase()}
+                </span>
                 {b.name}
               </button>
             ))}
@@ -187,7 +209,7 @@ export function TillScreen({
       ) : null}
 
       <section aria-label={t.paid}>
-        <p className="mb-2 text-[14px] text-mute">{t.paid}</p>
+        <p className="mb-3 text-[17px] text-soft">{t.paid}</p>
         <div className="grid grid-cols-2 gap-2">
           {(["card", "cash"] as const).map((m) => (
             <button
@@ -196,11 +218,11 @@ export function TillScreen({
               onClick={() => setMethod(m)}
               aria-pressed={method === m}
               className={cn(
-                "flex h-14 items-center justify-center gap-2 rounded-xl border text-[17px] transition-colors",
+                "flex h-24 items-center justify-center gap-4 rounded-2xl border-2 text-[22px] font-medium transition-colors",
                 method === m ? "border-brass bg-brass/15 text-chalk" : "border-line-strong text-soft",
               )}
             >
-              {m === "card" ? <CreditCard className="h-5 w-5" aria-hidden="true" /> : <Banknote className="h-5 w-5" aria-hidden="true" />}
+              {m === "card" ? <CreditCard className="h-10 w-10" aria-hidden="true" /> : <Banknote className="h-10 w-10" aria-hidden="true" />}
               {m === "card" ? t.card : t.cash}
             </button>
           ))}
@@ -208,7 +230,7 @@ export function TillScreen({
       </section>
 
       <section aria-label={t.tap} className="flex-1">
-        <p className="mb-2 text-[14px] text-mute">{t.tap}</p>
+        <p className="mb-3 text-[17px] text-soft">{t.tap}</p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {services.map((s) => (
             <button
@@ -216,10 +238,13 @@ export function TillScreen({
               type="button"
               disabled={busy}
               onClick={() => tapService(s)}
-              className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-xl border border-line-strong bg-charcoal px-3 py-4 text-center transition-colors hover:border-brass/60 active:scale-[0.98] disabled:opacity-60"
+              className="flex min-h-44 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-line-strong bg-charcoal px-3 py-5 text-center transition-colors hover:border-brass/60 active:scale-[0.97] disabled:opacity-60"
             >
-              <span className="text-[17px] font-medium text-chalk">{s.name}</span>
-              <span className="text-[14px] text-soft">
+              <span className="grid h-20 w-20 place-items-center rounded-full bg-brass/15 text-brass">
+                <ServiceIcon kind={s.icon} className="h-14 w-14" />
+              </span>
+              <span className="text-[19px] font-semibold leading-tight text-chalk">{nameOf(s)}</span>
+              <span className="text-[20px] font-medium text-brass">
                 {s.price === null ? (
                   t.amount
                 ) : (
@@ -235,10 +260,12 @@ export function TillScreen({
             type="button"
             disabled={busy}
             onClick={() => setPad({ service: null, value: "" })}
-            className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line-strong px-3 py-4 text-soft transition-colors hover:text-chalk disabled:opacity-60"
+            className="flex min-h-44 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line-strong px-3 py-5 text-soft transition-colors hover:text-chalk disabled:opacity-60"
           >
-            <Plus className="h-5 w-5" aria-hidden="true" />
-            <span className="text-[16px]">{t.other}</span>
+            <span className="grid h-20 w-20 place-items-center rounded-full bg-graphite">
+              <Plus className="h-12 w-12" aria-hidden="true" />
+            </span>
+            <span className="text-[19px] font-semibold">{t.other}</span>
           </button>
         </div>
         {services.length === 0 ? <p className="mt-3 text-[14px] text-mute">{t.noServices}</p> : null}
@@ -254,7 +281,7 @@ export function TillScreen({
           }}
         >
           <label htmlFor="till-amount" className="text-[14px] text-mute">
-            {(pad.service?.name ?? t.other)} · {t.amount}
+            {pad.service ? nameOf(pad.service) : t.other} · {t.amount}
           </label>
           <div className="mt-2 flex gap-2">
             <input

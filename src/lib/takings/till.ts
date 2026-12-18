@@ -2,6 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { COUNTRIES, isCountry, type CountryCode } from "../knowledge/country";
 import { dayBounds, todayIn } from "./day";
 import { hashTillToken, isTillToken } from "./token";
+import { guessServiceIcon, isServiceIcon, type ServiceIconKind } from "./service-icons";
+import { parseServiceNames, type ServiceNames } from "../i18n/service-names";
 
 /** How long a barber can undo a payment from the till. After that only the owner can cancel it. */
 export const UNDO_WINDOW_MS = 2 * 60 * 1000;
@@ -10,6 +12,9 @@ export const MAX_AMOUNT = 100_000;
 export interface TillService {
   id: string;
   name: string;
+  /** The name in each till language; the till falls back to `name`. */
+  names: ServiceNames;
+  icon: ServiceIconKind;
   price: number | null;
   priceFrom: boolean;
 }
@@ -44,7 +49,7 @@ export async function loadTill(db: SupabaseClient, token: unknown): Promise<Till
 
   const [shop, services, staff] = await Promise.all([
     db.from("businesses").select("slug, business_name, country, suspended").eq("id", d.business_id).maybeSingle(),
-    db.from("services").select("id, service_name, price, price_from").eq("business_id", d.business_id).order("sort_order").order("created_at"),
+    db.from("services").select("id, service_name, price, price_from, icon, name_i18n").eq("business_id", d.business_id).order("sort_order").order("created_at"),
     db.from("staff").select("id, name, commission_percent").eq("business_id", d.business_id).order("created_at"),
   ]);
   const s = shop.data as { slug: string; business_name: string; country: string | null; suspended: boolean } | null;
@@ -57,9 +62,11 @@ export async function loadTill(db: SupabaseClient, token: unknown): Promise<Till
     shopName: s.business_name,
     country,
     timeZone: COUNTRIES[country].timeZone,
-    services: ((services.data ?? []) as { id: string; service_name: string; price: number | string | null; price_from: boolean }[]).map((x) => ({
+    services: ((services.data ?? []) as { id: string; service_name: string; price: number | string | null; price_from: boolean; icon?: string | null; name_i18n?: unknown }[]).map((x) => ({
       id: x.id,
       name: x.service_name,
+      names: parseServiceNames(x.name_i18n),
+      icon: isServiceIcon(x.icon) ? x.icon : guessServiceIcon(x.service_name),
       price: x.price === null ? null : Number(x.price),
       priceFrom: x.price_from,
     })),

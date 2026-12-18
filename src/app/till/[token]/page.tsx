@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { after } from "next/server";
+import { createLlmFromEnv } from "@/lib/ai/llm";
+import { hasAllNames, translateServiceName } from "@/lib/i18n/service-names";
 import { TillScreen } from "@/components/takings/till-screen";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { loadTill, todayByBarber } from "@/lib/takings/till";
@@ -22,6 +25,17 @@ export default async function TillPage({ params }: { params: Promise<{ token: st
     );
   }
   const today = await todayByBarber(db, till);
+  // Services saved before translations existed get them now, in the background; the next visit shows them.
+  const untranslated = till.services.filter((s) => !hasAllNames(s.names)).slice(0, 12);
+  if (untranslated.length > 0) {
+    after(async () => {
+      const llm = createLlmFromEnv();
+      for (const s of untranslated) {
+        const auto = await translateServiceName(llm, s.name);
+        if (auto) await db.from("services").update({ name_i18n: { ...auto, ...s.names } }).eq("id", s.id).eq("business_id", till.businessId);
+      }
+    });
+  }
   return (
     <TillScreen
       token={token}

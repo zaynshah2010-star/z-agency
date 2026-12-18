@@ -1,6 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { hasAllNames, parseServiceNames, translateServiceName, type ServiceNames } from "@/lib/i18n/service-names";
+import { createLlmFromEnv } from "@/lib/ai/llm";
 import { redirect } from "next/navigation";
 import { failure, success, type ActionState } from "@/lib/action-state";
 import { HANDOVER_STATUSES, type HandoverStatus } from "@/lib/ai/types";
@@ -15,6 +17,7 @@ import {
   parseFaqForm,
   parseNewBusinessForm,
   parseServiceForm,
+  parseServiceNameFields,
   parseStaffForm,
 } from "@/lib/validation/dashboard";
 
@@ -109,9 +112,24 @@ export async function saveService(_prev: ActionState, fd: FormData): Promise<Act
   if (!parsed.ok) return failure(parsed.error);
   const id = fd.get("id");
 
+  // Names on the till in every language. Keep the old ones unless the name itself changed, put the
+  // owner's own corrections on top, and fill any gaps automatically.
+  let names: ServiceNames = {};
+  if (isUuid(id)) {
+    const prev = await supabase.from("services").select("service_name, name_i18n").eq("id", id).eq("business_id", business.id).maybeSingle();
+    const row = prev.data as { service_name: string; name_i18n: unknown } | null;
+    if (row && row.service_name === parsed.value.service_name) names = parseServiceNames(row.name_i18n);
+  }
+  names = { ...names, ...parseServiceNameFields(fd) };
+  if (!hasAllNames(names)) {
+    const auto = await translateServiceName(createLlmFromEnv(), parsed.value.service_name);
+    if (auto) names = { ...auto, ...names };
+  }
+  const value = { ...parsed.value, name_i18n: Object.keys(names).length > 0 ? names : null };
+
   const { error } = isUuid(id)
-    ? await supabase.from("services").update(parsed.value).eq("id", id).eq("business_id", business.id)
-    : await supabase.from("services").insert({ ...parsed.value, business_id: business.id });
+    ? await supabase.from("services").update(value).eq("id", id).eq("business_id", business.id)
+    : await supabase.from("services").insert({ ...value, business_id: business.id });
   if (error) return dbFailure(error);
   revalidatePath("/dashboard/services");
   revalidatePath("/dashboard");

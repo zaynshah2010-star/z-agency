@@ -90,8 +90,8 @@ describe("The till", () => {
     country: "SA",
     timeZone: "Asia/Riyadh",
     services: [
-      { id: "11111111-1111-4111-8111-111111111111", name: "Skin fade", price: 60, priceFrom: false },
-      { id: "22222222-2222-4222-8222-222222222222", name: "Colour", price: 100, priceFrom: true },
+      { id: "11111111-1111-4111-8111-111111111111", name: "Skin fade", price: 60, priceFrom: false, names: {}, icon: "fade" },
+      { id: "22222222-2222-4222-8222-222222222222", name: "Colour", price: 100, priceFrom: true, names: {}, icon: "color" },
     ],
     barbers: [{ id: "33333333-3333-4333-8333-333333333333", name: "Ahmed", commission: 40 }],
   };
