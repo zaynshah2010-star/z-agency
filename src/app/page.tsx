@@ -70,7 +70,7 @@ export default async function HomePage() {
             </h1>
             <p className="mt-6 max-w-[54ch] text-[17px] leading-relaxed text-soft">
               {t(
-                "{brand} is an AI receptionist for independent UK barbershops. While your hands are full, it answers customers on your website about prices, services, opening times and where you are, then sends them to your booking page. Fewer interruptions mid-cut, and no enquiry left waiting.",
+                "{brand} is an AI receptionist for independent barbershops. While your hands are full, it answers customers on your website about prices, services, opening times and where you are, then sends them to your booking page. Fewer interruptions mid-cut, and no enquiry left waiting.",
                 { brand: BRAND.name },
               )}
             </p>
@@ -206,7 +206,7 @@ export default async function HomePage() {
         <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <Wordmark />
-            <p className="mt-3 max-w-sm leading-relaxed">{t("AI receptionist for independent UK barbershops.")}</p>
+            <p className="mt-3 max-w-sm leading-relaxed">{t("AI receptionist for independent barbershops.")}</p>
           </div>
           <nav aria-label={t("Footer")} className="flex flex-wrap gap-x-6 gap-y-2">
             <a href="#demo" className="hover:text-chalk">

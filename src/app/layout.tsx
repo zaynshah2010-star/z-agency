@@ -16,16 +16,16 @@ const archivo = Archivo({
 const arabic = Noto_Sans_Arabic({ subsets: ["arabic"], variable: "--font-arabic", display: "swap" });
 const devanagari = Noto_Sans_Devanagari({ subsets: ["devanagari"], variable: "--font-devanagari", display: "swap" });
 
-const TITLE = `${BRAND.name}: AI receptionist for UK barbershops`;
+const TITLE = `${BRAND.name}: AI receptionist for barbershops`;
 const DESCRIPTION =
-  "An AI receptionist for independent UK barbershops. It answers customer questions about prices, services and opening times on your website, and sends them to your booking page. Try the live demo.";
+  "An AI receptionist for independent barbershops. It answers customer questions about prices, services and opening times on your website, and sends them to your booking page. Try the live demo.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(getAppUrl()),
   title: { default: TITLE, template: `%s | ${BRAND.name}` },
   description: DESCRIPTION,
   applicationName: BRAND.name,
-  keywords: ["AI receptionist for barbershops", "barbershop AI receptionist", "AI receptionist UK", "automated barbershop enquiries"],
+  keywords: ["AI receptionist for barbershops", "barbershop AI receptionist", "AI receptionist Saudi Arabia", "automated barbershop enquiries"],
   openGraph: {
     type: "website",
     locale: "en_GB",

@@ -151,7 +151,7 @@ export function LiveDemo({ lang = "en" }: { lang?: Lang }) {
           <h2 id="demo-title" className="truncate text-[15px] font-medium text-chalk">
             {DEMO_SHOP_NAME}
           </h2>
-          <p className="truncate text-[12.5px] text-mute">{t("Fictional barbershop in London")}</p>
+          <p className="truncate text-[12.5px] text-mute">{t("Fictional barbershop in Riyadh")}</p>
         </div>
         <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-brass/40 px-2.5 py-1 text-[12px] font-medium text-brass">
           <span className="h-1.5 w-1.5 rounded-full bg-brass motion-safe:animate-pulse" aria-hidden="true" />
