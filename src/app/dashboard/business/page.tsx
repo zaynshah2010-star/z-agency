@@ -27,7 +27,7 @@ export default async function BusinessPage() {
 
   return (
     <>
-      <PageHeader title={t("My shop")} description={t("Your assistant tells customers what you write here.")} />
+      <PageHeader page="/dashboard/business" title={t("My shop")} description={t("Your assistant tells customers what you write here.")} />
       <div className="space-y-8">
         <BusinessForm business={business} hours={normalizeOpeningHours(business.opening_hours)} appUrl={getAppUrl()} />
         <StaffManager staff={(data ?? []) as StaffRow[]} />

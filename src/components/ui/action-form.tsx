@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, CircleAlert, LoaderCircle } from "lucide-react";
+import { Check, CircleAlert, Link2, LoaderCircle, Plus, X } from "lucide-react";
 import { startTransition, useActionState, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { ActionState } from "@/lib/action-state";
 import { cn } from "@/lib/utils";
@@ -43,7 +43,10 @@ export function SubmitButton({
   className,
   variant = "primary",
   size = "md",
+  icon,
 }: {
+  /** A picture before the words, so the button is recognised without reading. */
+  icon?: "save" | "add" | "connect" | "cancel";
   pending: boolean;
   children: ReactNode;
   pendingLabel?: string;
@@ -54,7 +57,14 @@ export function SubmitButton({
   const { t } = useDashT();
   return (
     <button type="submit" disabled={pending} aria-busy={pending} className={buttonClass(variant, size, className)}>
-      {pending ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
+      {pending ? (
+        <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
+      ) : icon ? (
+        (() => {
+          const I = { save: Check, add: Plus, connect: Link2, cancel: X }[icon];
+          return <I className="h-[18px] w-[18px]" aria-hidden="true" />;
+        })()
+      ) : null}
       {pending ? t(pendingLabel ?? "Saving") : children}
     </button>
   );

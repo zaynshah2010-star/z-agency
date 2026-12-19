@@ -2,6 +2,7 @@
 
 export const DASH_TEXT: Record<"ar" | "ur" | "hi", Record<string, string>> = {
   ar: {
+    "Customers who need you": "عملاء يحتاجونك",
     "Ask the shop owner for a new link from Zagency → Sales.": "اطلب من صاحب المحل رابطًا جديدًا من Zagency ← المبيعات.",
     "Each tablet in the shop gets its own link. Barbers tap their name, then the service. Add barbers and their share under My shop.": "كل جهاز في المحل له رابط خاص. يضغط الحلاق على اسمه ثم الخدمة. أضف الحلاقين ونصيبهم في «محلي».",
     "Home": "الرئيسية",
@@ -565,6 +566,7 @@ export const DASH_TEXT: Record<"ar" | "ur" | "hi", Record<string, string>> = {
     "{label} isn't a valid email address.": "{label} ليس بريدًا إلكترونيًا صحيحًا.",
   },
   ur: {
+    "Customers who need you": "گاہک جنہیں آپ کی ضرورت ہے",
     "Ask the shop owner for a new link from Zagency → Sales.": "دکان کے مالک سے Zagency ← فروخت سے نیا لنک مانگیں۔",
     "Each tablet in the shop gets its own link. Barbers tap their name, then the service. Add barbers and their share under My shop.": "دکان کے ہر ٹیبلٹ کا اپنا لنک ہوتا ہے۔ نائی اپنا نام دبائے، پھر سروس۔ نائی اور ان کا حصہ «میری دکان» میں شامل کریں۔",
     "Home": "ہوم",
@@ -1128,6 +1130,7 @@ export const DASH_TEXT: Record<"ar" | "ur" | "hi", Record<string, string>> = {
     "{label} isn't a valid email address.": "{label} درست ای میل ایڈریس نہیں۔",
   },
   hi: {
+    "Customers who need you": "ग्राहक जिन्हें आपकी ज़रूरत है",
     "Ask the shop owner for a new link from Zagency → Sales.": "दुकान के मालिक से Zagency → बिक्री से नया लिंक माँगें।",
     "Each tablet in the shop gets its own link. Barbers tap their name, then the service. Add barbers and their share under My shop.": "दुकान के हर टैबलेट का अपना लिंक होता है। नाई अपना नाम दबाए, फिर सेवा। नाई और उनका हिस्सा «मेरी दुकान» में जोड़ें।",
     "Home": "होम",

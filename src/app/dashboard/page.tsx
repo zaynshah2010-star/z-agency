@@ -1,4 +1,4 @@
-import { Circle, CircleCheck, LifeBuoy, MessagesSquare } from "lucide-react";
+import { BellRing, Bot, CalendarDays, Circle, CircleCheck, LifeBuoy, MessageCircle, MessagesSquare, Sun } from "lucide-react";
 import Link from "next/link";
 import { Badge, HandoverStatusBadge } from "@/components/ui/badge";
 import { CopyField } from "@/components/ui/copy-button";
@@ -54,18 +54,20 @@ export default async function OverviewPage() {
 
   const totalCount = total.count ?? 0;
   const stats = [
-    { label: t("All chats"), value: totalCount, hint: t("Since your shop was set up") },
-    { label: t("Today"), value: todayCount.count ?? 0, hint: t("Started since midnight") },
+    { label: t("All chats"), value: totalCount, hint: t("Since your shop was set up"), icon: MessageCircle, tint: "text-steel bg-steel/15" },
+    { label: t("Today"), value: todayCount.count ?? 0, hint: t("Started since midnight"), icon: Sun, tint: "text-brass bg-brass/15" },
     ...(limits.reporting
       ? [
-          { label: t("Answered by the assistant"), value: totalCount - (escalated.count ?? 0), hint: t("No person needed") },
-          { label: t("Waiting for you"), value: openHandovers.count ?? 0, hint: t("Waiting for you") },
+          { label: t("Answered by the assistant"), value: totalCount - (escalated.count ?? 0), hint: t("No person needed"), icon: Bot, tint: "text-sage bg-sage/15" },
+          { label: t("Waiting for you"), value: openHandovers.count ?? 0, hint: t("Customers who need you"), icon: BellRing, tint: "text-ember bg-ember/15" },
         ]
       : [
           {
             label: t("This month"),
             value: monthCount.count ?? 0,
             hint: t("Since the 1st"),
+            icon: CalendarDays,
+            tint: "text-sage bg-sage/15",
           },
         ]),
   ];
@@ -91,7 +93,7 @@ export default async function OverviewPage() {
 
   return (
     <>
-      <PageHeader title={t("Home")} description={t("How your assistant is doing at {shop}.", { shop: business.business_name })} />
+      <PageHeader page="/dashboard" title={t("Home")} description={t("How your assistant is doing at {shop}.", { shop: business.business_name })} />
 
       {remaining > 0 ? (
         <Panel title={t("Finish setting up")} description={t("{n} of {total} steps left. The assistant only knows what you add here.", { n: remaining, total: checklist.length })} className="mb-8">
@@ -116,7 +118,12 @@ export default async function OverviewPage() {
       <div className={`grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line ${stats.length === 4 ? "lg:grid-cols-4" : "sm:grid-cols-3"}`}>
         {stats.map((s) => (
           <div key={s.label} className="bg-charcoal px-5 py-5 last:odd:col-span-2 sm:px-6 sm:last:odd:col-span-1">
-            <p className="text-[13px] text-mute">{s.label}</p>
+            <p className="flex items-center gap-2.5 text-[14px] text-mute">
+              <span className={`grid h-8 w-8 place-items-center rounded-lg ${s.tint}`} aria-hidden="true">
+                <s.icon className="h-[18px] w-[18px]" />
+              </span>
+              {s.label}
+            </p>
             <p className="type-display tnum mt-3 text-[36px] text-chalk">{s.value}</p>
             <p className="mt-1 text-xs text-mute">{s.hint}</p>
           </div>

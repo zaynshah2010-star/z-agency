@@ -108,7 +108,7 @@ function ServiceForm({ service, onDone, country }: { service?: ServiceRow; onDon
               {t("Cancel")}
             </Button>
           ) : null}
-          <SubmitButton pending={pending} variant={service ? "primary" : "secondary"}>
+          <SubmitButton pending={pending} variant={service ? "primary" : "secondary"} icon={service ? "save" : "add"}>
             {service ? t("Save") : t("Add service")}
           </SubmitButton>
         </div>

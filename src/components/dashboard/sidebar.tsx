@@ -1,20 +1,11 @@
 "use client";
 
 import {
-  CircleHelp,
-  CreditCard,
   ExternalLink,
-  LayoutDashboard,
-  LifeBuoy,
   Lock,
   LogOut,
   Menu,
-  MessagesSquare,
-  Scissors,
   ShieldCheck,
-  SlidersHorizontal,
-  Store,
-  Wallet,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -25,17 +16,18 @@ import { Wordmark } from "@/components/brand";
 import { cn } from "@/lib/utils";
 import { LanguageSwitcher } from "@/components/site/language-switcher";
 import { useDashT } from "./dash-lang";
+import { PAGE_ICON, PAGE_TINT } from "./nav-icons";
 
 const NAV = [
-  { href: "/dashboard", label: "Home", icon: LayoutDashboard },
-  { href: "/dashboard/conversations", label: "Chats", icon: MessagesSquare },
-  { href: "/dashboard/handovers", label: "Needs you", icon: LifeBuoy },
-  { href: "/dashboard/takings", label: "Sales", icon: Wallet },
-  { href: "/dashboard/business", label: "My shop", icon: Store },
-  { href: "/dashboard/services", label: "Prices", icon: Scissors },
-  { href: "/dashboard/faqs", label: "Questions", icon: CircleHelp },
-  { href: "/dashboard/settings", label: "Assistant", icon: SlidersHorizontal },
-  { href: "/dashboard/package", label: "Account", icon: CreditCard },
+  { href: "/dashboard", label: "Home", icon: PAGE_ICON["/dashboard"] },
+  { href: "/dashboard/conversations", label: "Chats", icon: PAGE_ICON["/dashboard/conversations"] },
+  { href: "/dashboard/handovers", label: "Needs you", icon: PAGE_ICON["/dashboard/handovers"] },
+  { href: "/dashboard/takings", label: "Sales", icon: PAGE_ICON["/dashboard/takings"] },
+  { href: "/dashboard/business", label: "My shop", icon: PAGE_ICON["/dashboard/business"] },
+  { href: "/dashboard/services", label: "Prices", icon: PAGE_ICON["/dashboard/services"] },
+  { href: "/dashboard/faqs", label: "Questions", icon: PAGE_ICON["/dashboard/faqs"] },
+  { href: "/dashboard/settings", label: "Assistant", icon: PAGE_ICON["/dashboard/settings"] },
+  { href: "/dashboard/package", label: "Account", icon: PAGE_ICON["/dashboard/package"] },
 ];
 
 export function Sidebar({
@@ -82,7 +74,9 @@ export function Sidebar({
             )}
           >
             {active ? <span className="absolute -start-4 top-3 h-6 w-[3px] rounded-e bg-brass" aria-hidden="true" /> : null}
-            <Icon className={cn("h-[22px] w-[22px]", active ? "text-brass" : "")} aria-hidden="true" />
+            <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-lg", PAGE_TINT[href])} aria-hidden="true">
+              <Icon className="h-5 w-5" />
+            </span>
             <span className="flex-1">{t(label)}</span>
             {locked.includes(href) ? (
               <Lock className="h-3.5 w-3.5 text-mute" aria-label={t("Not available on your current subscription")} />

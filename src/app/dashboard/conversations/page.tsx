@@ -39,6 +39,7 @@ export default async function ConversationsPage({ searchParams }: { searchParams
   return (
     <>
       <PageHeader
+        page="/dashboard/conversations"
         title={t("Chats")}
         description={
           limits.historyDays === null

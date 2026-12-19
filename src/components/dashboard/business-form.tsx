@@ -147,7 +147,7 @@ export function BusinessForm({ business, hours, appUrl }: { business: BusinessRo
 
       <div className="sticky bottom-4 z-10 flex items-center justify-end gap-4 rounded-2xl border border-line bg-charcoal/95 px-5 py-3 backdrop-blur">
         <FormStatus state={state} />
-        <SubmitButton pending={pending}>{t("Save changes")}</SubmitButton>
+        <SubmitButton pending={pending} icon="save">{t("Save changes")}</SubmitButton>
       </div>
     </form>
   );

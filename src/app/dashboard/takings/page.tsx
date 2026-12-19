@@ -85,6 +85,7 @@ export default async function TakingsPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <PageHeader
+        page="/dashboard/takings"
         title={t("Sales")}
         description={t("Every sale from the shop tablet, and a daily report to send on WhatsApp.")}
         actions={

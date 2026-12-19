@@ -16,7 +16,7 @@ export default async function FaqsPage() {
 
   return (
     <>
-      <PageHeader title={t("Questions")} description={t("Questions customers ask, and your answers.")} />
+      <PageHeader page="/dashboard/faqs" title={t("Questions")} description={t("Questions customers ask, and your answers.")} />
       <FaqManager faqs={(data ?? []) as FaqRow[]} />
     </>
   );

@@ -35,7 +35,7 @@ export function StaffManager({ staff }: { staff: StaffRow[] }) {
         <Input name="name" aria-label={t("Name")} placeholder={t("Name")} required maxLength={80} className="sm:w-48" />
         <Input name="role" aria-label={t("Role")} placeholder={t("Role, e.g. Senior barber")} maxLength={120} className="sm:flex-1" />
         <Input name="commission_percent" aria-label={t("Barber's share %")} placeholder={t("Barber's share %")} inputMode="decimal" maxLength={6} className="sm:w-36" />
-        <SubmitButton pending={pending} variant="secondary" pendingLabel="Adding">
+        <SubmitButton pending={pending} variant="secondary" pendingLabel="Adding" icon="add">
           {t("Add person")}
         </SubmitButton>
       </form>

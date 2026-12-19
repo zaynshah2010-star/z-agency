@@ -85,7 +85,7 @@ export function AiSettingsForm({ settings, alertsIncluded = true }: { settings: 
 
       <div className="sticky bottom-4 z-10 flex items-center justify-end gap-4 rounded-2xl border border-line bg-charcoal/95 px-5 py-3 backdrop-blur">
         <FormStatus state={state} />
-        <SubmitButton pending={pending}>{t("Save settings")}</SubmitButton>
+        <SubmitButton pending={pending} icon="save">{t("Save settings")}</SubmitButton>
       </div>
     </form>
   );

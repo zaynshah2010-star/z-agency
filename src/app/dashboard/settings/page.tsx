@@ -35,7 +35,7 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <PageHeader title={t("Assistant")} description={t("Turn your assistant on or off, and choose how it talks.")} />
+      <PageHeader page="/dashboard/settings" title={t("Assistant")} description={t("Turn your assistant on or off, and choose how it talks.")} />
       <div className="space-y-8">
         <AiSettingsForm settings={settings} alertsIncluded={limits.humanHandover} />
 

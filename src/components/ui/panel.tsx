@@ -1,11 +1,21 @@
+import { PAGE_ICON, PAGE_TINT } from "@/components/dashboard/nav-icons";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-export function PageHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
+/** Page heading. `page` (a dashboard path) shows that page's picture from the menu beside the title. */
+export function PageHeader({ title, description, actions, page }: { title: string; description?: ReactNode; actions?: ReactNode; page?: string }) {
+  const Icon = page ? PAGE_ICON[page] : undefined;
   return (
     <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="max-w-2xl">
-        <h1 className="type-display text-[28px] text-chalk sm:text-[34px]">{title}</h1>
+        <h1 className="type-display flex items-center gap-3 text-[28px] text-chalk sm:text-[34px]">
+          {Icon && page ? (
+            <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-xl ${PAGE_TINT[page]}`} aria-hidden="true">
+              <Icon className="h-7 w-7" />
+            </span>
+          ) : null}
+          {title}
+        </h1>
         {description ? <p className="mt-2 text-[15px] leading-relaxed text-mute">{description}</p> : null}
       </div>
       {actions ? <div className="flex shrink-0 gap-2">{actions}</div> : null}

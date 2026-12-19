@@ -22,7 +22,7 @@ export default async function ServicesPage() {
 
   return (
     <>
-      <PageHeader title={t("Prices")} description={t("Your assistant uses these exact prices. It never makes one up.")} />
+      <PageHeader page="/dashboard/services" title={t("Prices")} description={t("Your assistant uses these exact prices. It never makes one up.")} />
       <ServiceManager services={(data ?? []) as ServiceRow[]} country={isCountry(business.country) ? business.country : "GB"} />
     </>
   );

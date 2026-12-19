@@ -27,7 +27,7 @@ export default async function HandoversPage({ searchParams }: { searchParams: Pr
   if (!limits.enquiryManagement) {
     return (
       <>
-        <PageHeader title={t("Needs you")} description={t("Customers who want you: complaints, refunds, or asking for a person.")} />
+        <PageHeader page="/dashboard/handovers" title={t("Needs you")} description={t("Customers who want you: complaints, refunds, or asking for a person.")} />
         <PlanLock title="Handovers start when your receptionist is live" t={t}>
           {t("Complaints, refunds and requests for a person will be logged here with the customer's contact details, so you can call them back.")}
         </PlanLock>
@@ -47,6 +47,7 @@ export default async function HandoversPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHeader
+        page="/dashboard/handovers"
         title={t("Needs you")}
         description={t("Conversations the assistant passed to you: complaints, refunds, requests for a person and anything it couldn't answer.")}
       />

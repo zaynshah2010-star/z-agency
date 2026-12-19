@@ -23,7 +23,7 @@ export function NewTillForm() {
     <div className="space-y-4">
       <form ref={formRef} onSubmit={onSubmit} className="flex flex-col gap-3 sm:flex-row sm:items-start" noValidate>
         <Input name="name" aria-label={t("Tablet name")} placeholder={t("Tablet name, e.g. Front desk")} maxLength={60} className="sm:flex-1" />
-        <SubmitButton pending={pending} variant="secondary" pendingLabel="Creating">
+        <SubmitButton pending={pending} variant="secondary" pendingLabel="Creating" icon="add">
           {t("Add a tablet")}
         </SubmitButton>
       </form>
@@ -55,7 +55,7 @@ export function VoidPaymentForm({ id }: { id: string }) {
     <form onSubmit={onSubmit} className="flex flex-wrap items-center gap-2" noValidate>
       <input type="hidden" name="id" value={id} />
       <Input name="reason" aria-label={t("Reason")} placeholder={t("Reason")} maxLength={200} required className="h-9 w-44" />
-      <SubmitButton pending={pending} variant="secondary" size="sm" pendingLabel="Cancelling">
+      <SubmitButton pending={pending} variant="secondary" size="sm" pendingLabel="Cancelling" icon="cancel">
         {t("Cancel payment")}
       </SubmitButton>
       <button type="button" onClick={() => setOpen(false)} className="text-[13px] text-mute hover:text-chalk">

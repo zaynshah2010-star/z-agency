@@ -97,7 +97,7 @@ export default async function AccountPage() {
 
   return (
     <>
-      <PageHeader title={t("Account")} description={t("Whether your receptionist is live, what's included, and your billing history.")} />
+      <PageHeader page="/dashboard/package" title={t("Account")} description={t("Whether your receptionist is live, what's included, and your billing history.")} />
 
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-8">

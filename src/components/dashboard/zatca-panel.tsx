@@ -77,7 +77,7 @@ export function ZatcaPanel({ profile, status }: { profile: ZatcaProfileView | nu
           <Input id="z_postal" name="postal_code" inputMode="numeric" dir="ltr" defaultValue={p?.postal_code ?? ""} maxLength={5} required />
         </Field>
         <div className="flex items-center gap-3 sm:col-span-2">
-          <SubmitButton pending={save.pending} variant="secondary">
+          <SubmitButton pending={save.pending} variant="secondary" icon="save">
             {t("Save ZATCA details")}
           </SubmitButton>
           <FormStatus state={save.state} successLabel="Saved" />
@@ -101,7 +101,7 @@ export function ZatcaPanel({ profile, status }: { profile: ZatcaProfileView | nu
             <p className="self-end text-[13px] text-mute">{t("No code needed. Receipts go to ZATCA's test system only.")}</p>
           )}
           <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
-            <SubmitButton pending={connect.pending} pendingLabel="Connecting">
+            <SubmitButton pending={connect.pending} pendingLabel="Connecting" icon="connect">
               {status ? t("Connect again") : t("Connect to ZATCA")}
             </SubmitButton>
             <FormStatus state={connect.state} successLabel="Connected" />

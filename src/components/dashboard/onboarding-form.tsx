@@ -66,7 +66,7 @@ export function OnboardingForm({ appUrl }: { appUrl: string }) {
         <Input id="booking_url" name="booking_url" type="url" inputMode="url" placeholder="https://" />
       </Field>
       <FormStatus state={state} />
-      <SubmitButton pending={pending} pendingLabel="Creating" size="lg" className="w-full">
+      <SubmitButton pending={pending} pendingLabel="Creating" size="lg" className="w-full" icon="save">
         {t("Create my shop")}
       </SubmitButton>
     </form>

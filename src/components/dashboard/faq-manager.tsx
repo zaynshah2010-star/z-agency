@@ -31,7 +31,7 @@ function FaqForm({ faq, onDone }: { faq?: FaqRow; onDone?: () => void }) {
             {t("Cancel")}
           </Button>
         ) : null}
-        <SubmitButton pending={pending} variant={faq ? "primary" : "secondary"}>
+        <SubmitButton pending={pending} variant={faq ? "primary" : "secondary"} icon={faq ? "save" : "add"}>
           {faq ? t("Save") : t("Add a question")}
         </SubmitButton>
       </div>
