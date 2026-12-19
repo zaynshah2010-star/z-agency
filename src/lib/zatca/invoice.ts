@@ -200,7 +200,8 @@ export interface SpLayout {
   namespaces: boolean;
 }
 
-export const SP_LAYOUT: SpLayout = { indent: 36, digestClose: "pair", namespaces: true };
+/** Checked against ZATCA's sandbox: "/>" on DigestMethod and the namespaces are what it accepts; indent is free. */
+export const SP_LAYOUT: SpLayout = { indent: 36, digestClose: "slash", namespaces: true };
 
 function signedProperties(time: string, cert: CertInfo, forHash: boolean, layout: SpLayout = SP_LAYOUT): string {
   const withNs = forHash && layout.namespaces;

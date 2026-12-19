@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 import { complianceCheck, reportInvoice, requestComplianceCsid, requestProductionCsid, type Csid } from "../src/lib/zatca/api";
 import { certFromToken } from "../src/lib/zatca/cert";
 import { buildCsr, newKey } from "../src/lib/zatca/csr";
-import { FIRST_PIH, signInvoice, type InvoiceInput, type SpLayout } from "../src/lib/zatca/invoice";
+import { FIRST_PIH, signInvoice, type InvoiceInput } from "../src/lib/zatca/invoice";
 
 const env = "sandbox" as const;
 const show = (label: string, r: { status: number; body: unknown; text: string }) =>
@@ -66,19 +66,13 @@ async function main() {
   if (p.status === 200 && p.body) {
     const prod = p.body as unknown as Csid;
     const prodCert = certFromToken(prod.binarySecurityToken);
-    const layouts: SpLayout[] = [];
-    for (const indent of [36, 40, 32]) for (const digestClose of ["pair", "slash", "space-slash"] as const) for (const namespaces of [true, false]) layouts.push({ indent, digestClose, namespaces });
-    let counter = 3;
-    for (const layout of layouts) {
-      const input: InvoiceInput = { seller, number: `ZG-TEST-${counter}`, uuid: randomUUID(), counter, previousHash, issuedAt: new Date(), lines: [{ name: "Haircut", priceInclVat: 45 }], method: "card" };
-      const signed = signInvoice(input, privateKey, prodCert, layout);
+    for (let n = 3; n <= 4; n++) {
+      const input: InvoiceInput = { seller, number: `ZG-TEST-${n}`, uuid: randomUUID(), counter: n, previousHash, issuedAt: new Date(), lines: [{ name: "Haircut", priceInclVat: 45 }], method: "card" };
+      const signed = signInvoice(input, privateKey, prodCert);
       const r = await reportInvoice(env, prod, { hash: signed.hash, uuid: input.uuid, xml: signed.xml });
-      const errs = ((r.body?.validationResults as { errorMessages?: { code: string }[] } | undefined)?.errorMessages ?? []).map((e) => e.code);
-      console.log(`layout ${JSON.stringify(layout)} → HTTP ${r.status} ${String(r.body?.reportingStatus ?? "")} ${errs.join(",")}`);
-      if (r.status === 200 || r.status === 202) {
-        previousHash = signed.hash;
-        counter++;
-      }
+      show(`report invoice ${n}`, r);
+      if (r.status !== 200 && r.status !== 202) process.exitCode = 1;
+      previousHash = signed.hash;
     }
   }
 }
