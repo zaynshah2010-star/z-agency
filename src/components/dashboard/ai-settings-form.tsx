@@ -38,7 +38,7 @@ export function AiSettingsForm({ settings, alertsIncluded = true }: { settings: 
           </Field>
 
           <fieldset>
-            <legend className="text-[13px] font-medium text-soft">{t("Tone")}</legend>
+            <legend className="text-[13px] font-medium text-soft">{t("How it talks")}</legend>
             <div className="mt-2 grid gap-3 sm:grid-cols-3">
               {TONE_OPTIONS.map((o) => (
                 <label key={o.value} className="cursor-pointer">
@@ -67,14 +67,14 @@ export function AiSettingsForm({ settings, alertsIncluded = true }: { settings: 
         </div>
       </Panel>
 
-      <Panel title={t("Handover alerts")} description={t("Optional. Get a message in Slack, Discord, Zapier or Make when a customer needs you.")}>
+      <Panel title={t("Alerts when a customer needs you")} description={t("Optional. Get a message in Slack, Discord, Zapier or Make when a customer needs you.")}>
         {!alertsIncluded ? (
           <p className="text-sm leading-relaxed text-mute">
             {t("Alerts start working once your receptionist is live.")}
           </p>
         ) : (
         <Field
-          label={t("Webhook URL")}
+          label={t("Alert link")}
           htmlFor="handover_webhook_url"
           hint={t("Without one, handovers still appear in your dashboard. The assistant only tells customers the team was alerted when the alert actually went through.")}
         >

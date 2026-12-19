@@ -9,11 +9,11 @@ import type { StaffRow } from "@/lib/db/types";
 import { getAppUrl } from "@/lib/env";
 import { normalizeOpeningHours } from "@/lib/knowledge/format";
 
-export const metadata = { title: "Business info" };
+export const metadata = { title: "My shop" };
 
 export default async function BusinessPage() {
   const { supabase, business, access, allowed } = await requireArea("business");
-  if (!allowed) return <AreaLocked title="Business info" status={access.status} />;
+  if (!allowed) return <AreaLocked title="My shop" status={access.status} />;
   const { t } = await getDashT();
   const { data, error } = await supabase.from("staff").select("*").eq("business_id", business.id).order("created_at");
   if (error) throw new Error(error.message);
@@ -27,7 +27,7 @@ export default async function BusinessPage() {
 
   return (
     <>
-      <PageHeader title={t("Business info")} description={t("Everything the assistant tells customers about your shop comes from this page.")} />
+      <PageHeader title={t("My shop")} description={t("Your assistant tells customers what you write here.")} />
       <div className="space-y-8">
         <BusinessForm business={business} hours={normalizeOpeningHours(business.opening_hours)} appUrl={getAppUrl()} />
         <StaffManager staff={(data ?? []) as StaffRow[]} />

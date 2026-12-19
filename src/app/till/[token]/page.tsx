@@ -35,7 +35,7 @@ export default async function TillPage({ params }: { params: Promise<{ token: st
       <main lang={lang} dir={dir} className="grid min-h-dvh place-items-center px-6 text-center">
         <div>
           <h1 className="text-xl font-medium text-chalk">{t("This till link isn’t active")}</h1>
-          <p className="mt-2 text-sm text-mute">{t("Ask the shop owner for a new link from Zagency → Takings.")}</p>
+          <p className="mt-2 text-sm text-mute">{t("Ask the shop owner for a new link from Zagency → Sales.")}</p>
         </div>
       </main>
     );

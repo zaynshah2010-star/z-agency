@@ -24,7 +24,7 @@ export function NewTillForm() {
       <form ref={formRef} onSubmit={onSubmit} className="flex flex-col gap-3 sm:flex-row sm:items-start" noValidate>
         <Input name="name" aria-label={t("Tablet name")} placeholder={t("Tablet name, e.g. Front desk")} maxLength={60} className="sm:flex-1" />
         <SubmitButton pending={pending} variant="secondary" pendingLabel="Creating">
-          {t("Create till link")}
+          {t("Add a tablet")}
         </SubmitButton>
       </form>
       <FormStatus state={state} successLabel="Created" />

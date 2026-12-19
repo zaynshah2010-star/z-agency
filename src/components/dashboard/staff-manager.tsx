@@ -22,7 +22,7 @@ export function StaffManager({ staff }: { staff: StaffRow[] }) {
                 <p className="text-sm font-medium text-chalk">{p.name}</p>
                 {p.role || p.commission_percent != null ? (
                   <p className="text-[13px] text-mute">
-                    {[p.role, p.commission_percent != null ? t("{n}% commission", { n: Number(p.commission_percent) }) : null].filter(Boolean).join(" · ")}
+                    {[p.role, p.commission_percent != null ? t("{n}% share", { n: Number(p.commission_percent) }) : null].filter(Boolean).join(" · ")}
                   </p>
                 ) : null}
               </div>
@@ -34,7 +34,7 @@ export function StaffManager({ staff }: { staff: StaffRow[] }) {
       <form ref={formRef} onSubmit={onSubmit} className="flex flex-col gap-3 sm:flex-row sm:items-start" noValidate>
         <Input name="name" aria-label={t("Name")} placeholder={t("Name")} required maxLength={80} className="sm:w-48" />
         <Input name="role" aria-label={t("Role")} placeholder={t("Role, e.g. Senior barber")} maxLength={120} className="sm:flex-1" />
-        <Input name="commission_percent" aria-label={t("Commission percent")} placeholder={t("Commission %")} inputMode="decimal" maxLength={6} className="sm:w-36" />
+        <Input name="commission_percent" aria-label={t("Barber's share %")} placeholder={t("Barber's share %")} inputMode="decimal" maxLength={6} className="sm:w-36" />
         <SubmitButton pending={pending} variant="secondary" pendingLabel="Adding">
           {t("Add person")}
         </SubmitButton>

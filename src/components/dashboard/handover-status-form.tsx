@@ -16,7 +16,7 @@ export function HandoverStatusForm({ id, status }: { id: string; status: Handove
   return (
     <div className="relative w-[150px]">
       <label htmlFor={`status-${id}`} className="sr-only">
-        {t("Handover status")}
+        {t("Status")}
       </label>
       <select
         id={`status-${id}`}

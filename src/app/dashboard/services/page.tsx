@@ -6,11 +6,11 @@ import { AreaLocked } from "@/components/dashboard/plan-lock";
 import type { ServiceRow } from "@/lib/db/types";
 import { isCountry } from "@/lib/knowledge/country";
 
-export const metadata = { title: "Services & prices" };
+export const metadata = { title: "Prices" };
 
 export default async function ServicesPage() {
   const { supabase, business, access, allowed } = await requireArea("services");
-  if (!allowed) return <AreaLocked title="Services & prices" status={access.status} />;
+  if (!allowed) return <AreaLocked title="Prices" status={access.status} />;
   const { t } = await getDashT();
   const { data, error } = await supabase
     .from("services")
@@ -22,7 +22,7 @@ export default async function ServicesPage() {
 
   return (
     <>
-      <PageHeader title={t("Services & prices")} description={t("The assistant quotes these prices exactly and never makes one up.")} />
+      <PageHeader title={t("Prices")} description={t("Your assistant uses these exact prices. It never makes one up.")} />
       <ServiceManager services={(data ?? []) as ServiceRow[]} country={isCountry(business.country) ? business.country : "GB"} />
     </>
   );

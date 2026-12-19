@@ -27,14 +27,14 @@ import { LanguageSwitcher } from "@/components/site/language-switcher";
 import { useDashT } from "./dash-lang";
 
 const NAV = [
-  { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
-  { href: "/dashboard/conversations", label: "Conversations", icon: MessagesSquare },
-  { href: "/dashboard/handovers", label: "Handovers", icon: LifeBuoy },
-  { href: "/dashboard/takings", label: "Takings", icon: Wallet },
-  { href: "/dashboard/business", label: "Business info", icon: Store },
-  { href: "/dashboard/services", label: "Services & prices", icon: Scissors },
-  { href: "/dashboard/faqs", label: "FAQs", icon: CircleHelp },
-  { href: "/dashboard/settings", label: "AI settings", icon: SlidersHorizontal },
+  { href: "/dashboard", label: "Home", icon: LayoutDashboard },
+  { href: "/dashboard/conversations", label: "Chats", icon: MessagesSquare },
+  { href: "/dashboard/handovers", label: "Needs you", icon: LifeBuoy },
+  { href: "/dashboard/takings", label: "Sales", icon: Wallet },
+  { href: "/dashboard/business", label: "My shop", icon: Store },
+  { href: "/dashboard/services", label: "Prices", icon: Scissors },
+  { href: "/dashboard/faqs", label: "Questions", icon: CircleHelp },
+  { href: "/dashboard/settings", label: "Assistant", icon: SlidersHorizontal },
   { href: "/dashboard/package", label: "Account", icon: CreditCard },
 ];
 
@@ -77,12 +77,12 @@ export function Sidebar({
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "group relative flex h-10 items-center gap-3 rounded-[10px] px-3 text-[14px] transition-colors",
+              "group relative flex h-12 items-center gap-3.5 rounded-xl px-3 text-[15.5px] transition-colors",
               active ? "bg-graphite text-chalk" : "text-mute hover:bg-graphite/60 hover:text-chalk",
             )}
           >
-            {active ? <span className="absolute -start-4 top-2 h-6 w-[3px] rounded-e bg-brass" aria-hidden="true" /> : null}
-            <Icon className={cn("h-[18px] w-[18px]", active ? "text-brass" : "")} aria-hidden="true" />
+            {active ? <span className="absolute -start-4 top-3 h-6 w-[3px] rounded-e bg-brass" aria-hidden="true" /> : null}
+            <Icon className={cn("h-[22px] w-[22px]", active ? "text-brass" : "")} aria-hidden="true" />
             <span className="flex-1">{t(label)}</span>
             {locked.includes(href) ? (
               <Lock className="h-3.5 w-3.5 text-mute" aria-label={t("Not available on your current subscription")} />
@@ -133,7 +133,7 @@ export function Sidebar({
     <>
       {/* Mobile top bar */}
       <div className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-line bg-ink/90 px-4 backdrop-blur lg:hidden">
-        <Link href="/dashboard" aria-label={t("Overview")}>
+        <Link href="/dashboard" aria-label={t("Home")}>
           <Wordmark />
         </Link>
         <button type="button" onClick={() => setOpen(true)} aria-label={t("Open menu")} aria-expanded={open} className="grid h-10 w-10 place-items-center rounded-[10px] text-soft hover:bg-graphite">
@@ -159,7 +159,7 @@ export function Sidebar({
 
       {/* Desktop sidebar */}
       <aside className="sticky top-0 hidden h-dvh flex-col gap-8 border-e border-line bg-charcoal/60 px-4 py-6 lg:flex">
-        <Link href="/dashboard" className="px-2" aria-label={t("Overview")}>
+        <Link href="/dashboard" className="px-2" aria-label={t("Home")}>
           <Wordmark />
         </Link>
         {nav}

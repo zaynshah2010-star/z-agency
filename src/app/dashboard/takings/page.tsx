@@ -20,12 +20,12 @@ import { summarise, type PaymentRecord } from "@/lib/takings/report";
 import { getDashT } from "@/lib/i18n/dash-server";
 import { parseServiceNames, serviceNameIn, type ServiceNames } from "@/lib/i18n/service-names";
 
-export const metadata = { title: "Takings" };
+export const metadata = { title: "Sales" };
 export const dynamic = "force-dynamic";
 
 export default async function TakingsPage({ searchParams }: { searchParams: Promise<{ date?: string }> }) {
   const { supabase, business, access, allowed } = await requireArea("takings");
-  if (!allowed) return <AreaLocked title="Takings" status={access.status} />;
+  if (!allowed) return <AreaLocked title="Sales" status={access.status} />;
 
   const { t, lang, locale } = await getDashT();
   const country = isCountry(business.country) ? business.country : "GB";
@@ -85,8 +85,8 @@ export default async function TakingsPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <PageHeader
-        title={t("Takings")}
-        description={t("Every payment your barbers log on the shop tablet, with an end-of-day report you can send on WhatsApp.")}
+        title={t("Sales")}
+        description={t("Every sale from the shop tablet, and a daily report to send on WhatsApp.")}
         actions={
           <div className="flex items-center gap-1">
             <Link href={`/dashboard/takings?date=${shiftDay(day, -1)}`} aria-label={t("Previous day")} className={buttonClass("secondary", "icon")}>
@@ -132,7 +132,7 @@ export default async function TakingsPage({ searchParams }: { searchParams: Prom
                     <th className="pb-2 text-end font-normal">{t("Cash")}</th>
                     <th className="pb-2 text-end font-normal">{t("Card")}</th>
                     <th className="pb-2 text-end font-normal">{t("Total")}</th>
-                    <th className="pb-2 text-end font-normal">{t("Commission")}</th>
+                    <th className="pb-2 text-end font-normal">{t("Barber's share")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
@@ -273,8 +273,8 @@ export default async function TakingsPage({ searchParams }: { searchParams: Prom
           </Panel>
 
           <Panel
-            title={t("Till links")}
-            description={t("Each tablet or phone in the shop gets its own link. Barbers pick their name, tap the service, and it’s logged. Add barbers and commission under Business info.")}
+            title={t("Shop tablets")}
+            description={t("Each tablet in the shop gets its own link. Barbers tap their name, then the service. Add barbers and their share under My shop.")}
           >
             {activeTills.length > 0 ? (
               <ul className="mb-5 divide-y divide-line border-y border-line">

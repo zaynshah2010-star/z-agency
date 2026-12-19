@@ -13,7 +13,7 @@ import { formatDateTime } from "@/lib/time";
 import { cn, isUuid } from "@/lib/utils";
 import { getDashT } from "@/lib/i18n/dash-server";
 
-export const metadata = { title: "Conversation" };
+export const metadata = { title: "Chat" };
 
 function ContactLink({ value }: { value: string }) {
   const isEmail = value.includes("@");
@@ -31,7 +31,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const { supabase, business, access, allowed } = await requireArea("conversations");
-  if (!allowed) return <AreaLocked title="Conversation" status={access.status} />;
+  if (!allowed) return <AreaLocked title="Chat" status={access.status} />;
   const { t, locale } = await getDashT();
 
   const [convo, messages, handovers] = await Promise.all([
@@ -51,7 +51,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
       <>
         <Link href="/dashboard/conversations" className="mb-6 inline-flex items-center gap-1.5 text-sm text-mute hover:text-chalk">
           <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
-          {t("Conversations")}
+          {t("Chats")}
         </Link>
         <PlanLock title="This conversation is older than your history" t={t}>
           {t("Until your receptionist is live, the dashboard shows the last {n} days of conversations.", { n: limits.historyDays ?? 0 })}
@@ -66,7 +66,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
     <>
       <Link href="/dashboard/conversations" className="mb-6 inline-flex items-center gap-1.5 text-sm text-mute hover:text-chalk">
         <ArrowLeft className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
-        {t("Conversations")}
+        {t("Chats")}
       </Link>
 
       <div className="grid gap-8 lg:grid-cols-[1fr_300px]">
@@ -120,7 +120,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
           </Panel>
 
           {hs.length > 0 && limits.enquiryManagement ? (
-            <Panel title={t("Handover")}>
+            <Panel title={t("Needs you")}>
               <ul className="space-y-5">
                 {hs.map((h) => (
                   <li key={h.id} className="space-y-3">

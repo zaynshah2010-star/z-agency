@@ -32,7 +32,7 @@ function FaqForm({ faq, onDone }: { faq?: FaqRow; onDone?: () => void }) {
           </Button>
         ) : null}
         <SubmitButton pending={pending} variant={faq ? "primary" : "secondary"}>
-          {faq ? t("Save") : t("Add FAQ")}
+          {faq ? t("Save") : t("Add a question")}
         </SubmitButton>
       </div>
     </form>
@@ -73,9 +73,9 @@ export function FaqManager({ faqs }: { faqs: FaqRow[] }) {
       <Panel title={t("Add a question")}>
         <FaqForm />
       </Panel>
-      <Panel title={t("Your FAQs")} bodyClassName="p-0 sm:p-0">
+      <Panel title={t("Your questions")} bodyClassName="p-0 sm:p-0">
         {faqs.length === 0 ? (
-          <EmptyState icon={<CircleHelp className="h-7 w-7" />} title={t("No FAQs yet")}>
+          <EmptyState icon={<CircleHelp className="h-7 w-7" />} title={t("No questions yet")}>
             {t("Add the questions you get asked most: parking, walk-ins, card payments, kids' cuts.")}
           </EmptyState>
         ) : (

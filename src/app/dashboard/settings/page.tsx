@@ -8,11 +8,11 @@ import { getAppUrl } from "@/lib/env";
 import { formatDateTime } from "@/lib/time";
 import { getDashT } from "@/lib/i18n/dash-server";
 
-export const metadata = { title: "AI settings" };
+export const metadata = { title: "Assistant" };
 
 export default async function SettingsPage() {
   const { supabase, business, access, allowed } = await requireArea("ai_settings");
-  if (!allowed) return <AreaLocked title="AI settings" status={access.status} />;
+  if (!allowed) return <AreaLocked title="Assistant" status={access.status} />;
   const { limits } = access;
   const { t, locale } = await getDashT();
   const { data, error } = await supabase.from("ai_settings").select("*").eq("business_id", business.id).maybeSingle();
@@ -35,7 +35,7 @@ export default async function SettingsPage() {
 
   return (
     <>
-      <PageHeader title={t("AI settings")} description={t("Switch the assistant on or off, and shape how it speaks.")} />
+      <PageHeader title={t("Assistant")} description={t("Turn your assistant on or off, and choose how it talks.")} />
       <div className="space-y-8">
         <AiSettingsForm settings={settings} alertsIncluded={limits.humanHandover} />
 

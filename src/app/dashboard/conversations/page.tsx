@@ -9,14 +9,14 @@ import type { ConversationRow } from "@/lib/db/types";
 import { formatRelative } from "@/lib/time";
 import { getDashT } from "@/lib/i18n/dash-server";
 
-export const metadata = { title: "Conversations" };
+export const metadata = { title: "Chats" };
 
 const CHANNEL_LABEL = { web: "Website", whatsapp: "WhatsApp", phone: "Phone" } as const;
 const PAGE_SIZE = 50;
 
 export default async function ConversationsPage({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
   const { supabase, business, access, allowed } = await requireArea("conversations");
-  if (!allowed) return <AreaLocked title="Conversations" status={access.status} />;
+  if (!allowed) return <AreaLocked title="Chats" status={access.status} />;
   const { t, locale } = await getDashT();
   const page = Math.max(1, Number((await searchParams).page) || 1);
   const from = (page - 1) * PAGE_SIZE;
@@ -39,16 +39,16 @@ export default async function ConversationsPage({ searchParams }: { searchParams
   return (
     <>
       <PageHeader
-        title={t("Conversations")}
+        title={t("Chats")}
         description={
           limits.historyDays === null
-            ? t("Every chat your customers have had with the assistant, newest first.")
+            ? t("Every chat customers had with your assistant. Newest at the top.")
             : t("Chats from the last {n} days, newest first.", { n: limits.historyDays })
         }
       />
       <Panel bodyClassName="p-0 sm:p-0">
         {rows.length === 0 ? (
-          <EmptyState icon={<MessagesSquare className="h-7 w-7" />} title={t("No conversations yet")}>
+          <EmptyState icon={<MessagesSquare className="h-7 w-7" />} title={t("No chats yet")}>
             {t("They'll appear here as soon as someone messages your shop.")}
           </EmptyState>
         ) : (

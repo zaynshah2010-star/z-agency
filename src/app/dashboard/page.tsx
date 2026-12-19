@@ -54,12 +54,12 @@ export default async function OverviewPage() {
 
   const totalCount = total.count ?? 0;
   const stats = [
-    { label: t("Total conversations"), value: totalCount, hint: t("Since your shop was set up") },
+    { label: t("All chats"), value: totalCount, hint: t("Since your shop was set up") },
     { label: t("Today"), value: todayCount.count ?? 0, hint: t("Started since midnight") },
     ...(limits.reporting
       ? [
-          { label: t("Handled by AI"), value: totalCount - (escalated.count ?? 0), hint: t("No person needed") },
-          { label: t("Waiting for you"), value: openHandovers.count ?? 0, hint: t("Open handovers") },
+          { label: t("Answered by the assistant"), value: totalCount - (escalated.count ?? 0), hint: t("No person needed") },
+          { label: t("Waiting for you"), value: openHandovers.count ?? 0, hint: t("Waiting for you") },
         ]
       : [
           {
@@ -91,7 +91,7 @@ export default async function OverviewPage() {
 
   return (
     <>
-      <PageHeader title={t("Overview")} description={t("How the receptionist is getting on at {shop}.", { shop: business.business_name })} />
+      <PageHeader title={t("Home")} description={t("How your assistant is doing at {shop}.", { shop: business.business_name })} />
 
       {remaining > 0 ? (
         <Panel title={t("Finish setting up")} description={t("{n} of {total} steps left. The assistant only knows what you add here.", { n: remaining, total: checklist.length })} className="mb-8">
@@ -126,7 +126,7 @@ export default async function OverviewPage() {
       {showActivity ? (
       <div className="mt-8 grid gap-8 lg:grid-cols-[1.4fr_1fr]">
         <Panel
-          title={t("Recent conversations")}
+          title={t("Latest chats")}
           actions={
             <Link href="/dashboard/conversations" className="text-[13px] text-brass hover:underline">
               {t("View all")}
@@ -135,7 +135,7 @@ export default async function OverviewPage() {
           bodyClassName="p-0 sm:p-0"
         >
           {recentRows.length === 0 ? (
-            <EmptyState icon={<MessagesSquare className="h-7 w-7" />} title={t("No conversations yet")}>
+            <EmptyState icon={<MessagesSquare className="h-7 w-7" />} title={t("No chats yet")}>
               {t("Open your chat page and ask a question to see it appear here.")}
             </EmptyState>
           ) : (
@@ -159,7 +159,7 @@ export default async function OverviewPage() {
         </Panel>
 
         <Panel
-          title={limits.enquiryManagement ? t("Open handovers") : t("Handovers")}
+          title={limits.enquiryManagement ? t("Waiting for you") : t("Needs you")}
           actions={
             limits.enquiryManagement ? (
               <Link href="/dashboard/handovers" className="text-[13px] text-brass hover:underline">

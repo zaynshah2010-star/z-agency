@@ -10,7 +10,7 @@ import { formatRelative } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { getDashT } from "@/lib/i18n/dash-server";
 
-export const metadata = { title: "Handovers" };
+export const metadata = { title: "Needs you" };
 
 type Filter = "open" | HandoverStatus | "all";
 const FILTERS: Array<{ value: Filter; label: string }> = [
@@ -21,13 +21,13 @@ const FILTERS: Array<{ value: Filter; label: string }> = [
 
 export default async function HandoversPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
   const { supabase, business, access, allowed } = await requireArea("handovers");
-  if (!allowed) return <AreaLocked title="Handovers" status={access.status} />;
+  if (!allowed) return <AreaLocked title="Needs you" status={access.status} />;
   const { limits } = access;
   const { t, locale } = await getDashT();
   if (!limits.enquiryManagement) {
     return (
       <>
-        <PageHeader title={t("Handovers")} description={t("Complaints, refunds and requests for a person, passed from the receptionist to you.")} />
+        <PageHeader title={t("Needs you")} description={t("Customers who want you: complaints, refunds, or asking for a person.")} />
         <PlanLock title="Handovers start when your receptionist is live" t={t}>
           {t("Complaints, refunds and requests for a person will be logged here with the customer's contact details, so you can call them back.")}
         </PlanLock>
@@ -47,11 +47,11 @@ export default async function HandoversPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <PageHeader
-        title={t("Handovers")}
+        title={t("Needs you")}
         description={t("Conversations the assistant passed to you: complaints, refunds, requests for a person and anything it couldn't answer.")}
       />
 
-      <nav className="mb-6 flex flex-wrap gap-2" aria-label={t("Filter handovers")}>
+      <nav className="mb-6 flex flex-wrap gap-2" aria-label={t("Show")}>
         {FILTERS.map((f) => (
           <Link
             key={f.value}
@@ -69,7 +69,7 @@ export default async function HandoversPage({ searchParams }: { searchParams: Pr
 
       <Panel bodyClassName="p-0 sm:p-0">
         {rows.length === 0 ? (
-          <EmptyState icon={<LifeBuoy className="h-7 w-7" />} title={filter === "open" ? t("Nothing waiting for you") : t("No handovers here")}>
+          <EmptyState icon={<LifeBuoy className="h-7 w-7" />} title={filter === "open" ? t("Nothing waiting for you") : t("Nothing here")}>
             {t("When a customer needs a person, it'll appear here with their message and contact details.")}
           </EmptyState>
         ) : (
@@ -96,7 +96,7 @@ export default async function HandoversPage({ searchParams }: { searchParams: Pr
                       <span className="text-mute">{t("No contact details yet")}</span>
                     )}
                     <Link href={`/dashboard/conversations/${h.conversation_id}`} className="text-mute underline-offset-2 hover:text-chalk hover:underline">
-                      {t("Read conversation")}
+                      {t("Open chat")}
                     </Link>
                   </div>
                 </div>
