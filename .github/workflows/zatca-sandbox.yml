@@ -1,0 +1,20 @@
+# Checks the ZATCA e-invoicing code against ZATCA's public developer sandbox.
+# Uses only ZATCA's published sandbox OTP; no real shop, no secrets.
+name: ZATCA sandbox check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sandbox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npx --yes tsx@4 scripts/zatca-sandbox.ts
