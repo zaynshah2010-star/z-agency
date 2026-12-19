@@ -294,6 +294,21 @@ export default async function TakingsPage({ searchParams }: { searchParams: Prom
               </ul>
             ) : null}
             <NewTillForm />
+            <details className="group mt-5 rounded-xl border border-line bg-ink/40 p-4 open:pb-5">
+              <summary className="cursor-pointer list-none text-sm font-medium text-chalk marker:hidden">
+                {t("Set up the shop tablet")}
+                <span className="ms-2 text-mute group-open:hidden">+</span>
+              </summary>
+              <ol className="mt-3 list-decimal space-y-2.5 ps-5 text-[13.5px] leading-relaxed text-soft">
+                <li>{t("Create a till link above and open it on the tablet in Chrome.")}</li>
+                <li>{t("Tap Chrome’s ⋮ menu, then “Add to home screen” or “Install app”. A gold Till icon appears.")}</li>
+                <li>{t("Open the till from that icon. It fills the whole screen and the screen stays on.")}</li>
+                <li>{t("Lock the tablet to the till: in Settings, search “pin” and turn on App pinning. Open the till, go to recent apps, tap the Till icon and choose Pin.")}</li>
+                <li>{t("To leave the till, hold Back and Recent apps together and enter the tablet’s PIN. Only the owner should know it.")}</li>
+                <li>{t("Keep the tablet on its stand and plugged in.")}</li>
+              </ol>
+              <p className="mt-3 text-[12.5px] text-mute">{t("Menu names differ a little between tablet brands.")}</p>
+            </details>
           </Panel>
         </div>
       </div>

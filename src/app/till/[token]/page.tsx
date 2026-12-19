@@ -1,14 +1,28 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { after } from "next/server";
 import { createLlmFromEnv } from "@/lib/ai/llm";
 import { hasAllNames, translateServiceName } from "@/lib/i18n/service-names";
 import { TillScreen } from "@/components/takings/till-screen";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { loadTill, todayByBarber } from "@/lib/takings/till";
+import { isTillToken } from "@/lib/takings/token";
 import { getDashT } from "@/lib/i18n/dash-server";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Till", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const viewport: Viewport = { themeColor: "#0d0d0e", viewportFit: "cover" };
+
+export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
+  const { token } = await params;
+  return {
+    title: "Till",
+    robots: { index: false, follow: false },
+    referrer: "no-referrer",
+    // Adding the till to the home screen makes it open full screen, like an app.
+    manifest: isTillToken(token) ? `/till/${token}/manifest.webmanifest` : undefined,
+    appleWebApp: { capable: true, title: "Till", statusBarStyle: "black-translucent" },
+    icons: { apple: "/till/apple-touch-icon.png" },
+  };
+}
 
 /** The shop tablet's screen. The link itself is the key, so it never appears in search or referrers. */
 export default async function TillPage({ params }: { params: Promise<{ token: string }> }) {

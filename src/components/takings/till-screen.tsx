@@ -56,6 +56,31 @@ export function TillScreen({
   const [error, setError] = useState<string | null>(null);
   const [last, setLast] = useState<{ id: string; text: ReactNode; at: number; qr: string | null } | null>(null);
   const [showQr, setShowQr] = useState<string | null>(null);
+  // Keep the tablet's screen on while the till is open (where the browser allows it).
+  useEffect(() => {
+    type Lock = { release(): Promise<void> };
+    const nav = navigator as Navigator & { wakeLock?: { request(type: "screen"): Promise<Lock> } };
+    if (!nav.wakeLock) return;
+    let lock: Lock | null = null;
+    let stopped = false;
+    const take = async () => {
+      if (stopped || document.visibilityState !== "visible") return;
+      try {
+        lock = await nav.wakeLock!.request("screen");
+      } catch {
+        lock = null;
+      }
+    };
+    const onVisible = () => void take();
+    void take();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      stopped = true;
+      document.removeEventListener("visibilitychange", onVisible);
+      void lock?.release().catch(() => {});
+    };
+  }, []);
+
   const [pad, setPad] = useState<{ service: TillService | null; value: string } | null>(null);
   // Card payments wait on this screen until the shop's own card machine approves.
   const [charge, setCharge] = useState<{ service: TillService | null; amount: number | null; shown: number } | null>(null);
