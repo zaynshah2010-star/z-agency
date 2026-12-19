@@ -44,7 +44,10 @@ async function main() {
     postalCode: "12211",
   };
   let previousHash = FIRST_PIH;
-  for (let n = 1; n <= 2; n++) {
+  // ZATCA's compliance step for simplified-only devices: an invoice, a credit note and a debit note.
+  const kinds = ["invoice", "credit", "debit"] as const;
+  for (let n = 1; n <= kinds.length; n++) {
+    const kind = kinds[n - 1];
     const input: InvoiceInput = {
       seller,
       number: `ZG-TEST-${n}`,
@@ -52,12 +55,16 @@ async function main() {
       counter: n,
       previousHash,
       issuedAt: new Date(),
-      lines: [{ name: n === 1 ? "Skin fade" : "Beard trim", priceInclVat: n === 1 ? 50 : 30 }],
-      method: n === 1 ? "card" : "cash",
+      lines: [{ name: "Skin fade", priceInclVat: 50 }],
+      method: "card",
+      kind,
+      original: kind === "invoice" ? undefined : "ZG-TEST-1",
+      reason: kind === "invoice" ? undefined : "Payment cancelled",
     };
     const signed = signInvoice(input, privateKey, cert);
     const r = await complianceCheck(env, csid, { hash: signed.hash, uuid: input.uuid, xml: signed.xml });
-    show(`compliance invoice ${n}`, r);
+    show(`compliance ${kind}`, r);
+    if (r.status !== 200 && r.status !== 202) process.exitCode = 1;
     previousHash = signed.hash;
   }
 
@@ -66,7 +73,7 @@ async function main() {
   if (p.status === 200 && p.body) {
     const prod = p.body as unknown as Csid;
     const prodCert = certFromToken(prod.binarySecurityToken);
-    for (let n = 3; n <= 4; n++) {
+    for (let n = 4; n <= 5; n++) {
       const input: InvoiceInput = { seller, number: `ZG-TEST-${n}`, uuid: randomUUID(), counter: n, previousHash, issuedAt: new Date(), lines: [{ name: "Haircut", priceInclVat: 45 }], method: "card" };
       const signed = signInvoice(input, privateKey, prodCert);
       const r = await reportInvoice(env, prod, { hash: signed.hash, uuid: input.uuid, xml: signed.xml });

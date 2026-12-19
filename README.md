@@ -296,6 +296,14 @@ Voice-note audio isn't in the backup (only the database is); their text versions
 
 **Storage.** The Super Admin overview shows database and file usage against the Supabase plan, and turns red at 70%. It assumes the Free plan (500 MB database, 1 GB files); after upgrading, set `SUPABASE_PLAN=pro` in Vercel.
 
+## ZATCA e-invoicing (Saudi)
+
+VAT-registered Saudi shops can connect to ZATCA (Fatoora Phase 2) under **Business info → ZATCA e-invoicing**: they enter their legal name, VAT number, CR number and national address, pick the test system, simulation or live, and (for simulation and live) paste the one-time code from the Fatoora portal. Zagency then makes a signing key, gets a certificate from ZATCA, passes ZATCA's compliance check (an invoice, a credit note and a debit note) and stores the key and secret sealed with `ZATCA_SECRET_KEY`.
+
+After that, every till payment gets a simplified tax invoice (UBL 2.1, signed, QR with ZATCA's nine fields) a moment after **Paid**, and it's reported to ZATCA straight away; anything ZATCA didn't get is retried on the next sale and by the nightly cleanup, inside the 24 hours. A cancelled payment that already had a receipt gets a credit note. Barbers tap **Receipt** on the till to show the customer a QR that opens the receipt in Arabic and English (`/r/<uuid>`). Receipts are numbered `ZG-000001`… per shop and kept in `zatca_documents` (never deleted).
+
+`.github/workflows/zatca-sandbox.yml` runs the whole flow against ZATCA's public developer sandbox (Actions → ZATCA sandbox check → Run workflow). Before a real shop goes live, an accountant should check a receipt from the simulation portal. ZATCA also expects e-invoices to be archived in Saudi Arabia; the database is currently in London, so moving receipts to a Saudi-hosted store is still to do.
+
 ## Super Admin
 
 What admins can do:

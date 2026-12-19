@@ -468,10 +468,34 @@ select test.check((select count(*) from public.services where icon = 'fade' and 
 reset role;
 
 -- Storage usage on the Super Admin page
+set role authenticated;
 select test.as_user('aaaaaaaa-0000-4000-8000-000000000001');
 select test.refused($$select * from public.admin_storage_usage()$$, 'owner cannot read platform storage usage');
 select test.as_user('adadadad-0000-4000-8000-000000000003');
 select test.check((select database_bytes > 0 from public.admin_storage_usage()), 'admin sees database size');
+reset role;
+
+-- ZATCA
+set role authenticated;
+select test.as_user('aaaaaaaa-0000-4000-8000-000000000001');
+insert into public.zatca_profiles (business_id, legal_name, vat_number, cr_number, street, building, district, city, postal_code)
+  select id, 'Shop A Barbers', '399999999900003', '1010010000', 'King Fahd Road', '1234', 'Olaya', 'Riyadh', '12211' from ids where slug = 'shop-a';
+select test.check((select count(*) from public.zatca_profiles) = 1, 'owner can save their ZATCA details');
+select test.refused($$insert into public.zatca_profiles (business_id, legal_name, vat_number, cr_number, street, building, district, city, postal_code) select id, 'X', '399999999900003', '1010010000', 'Street', '1234', 'Olaya', 'Riyadh', '12211' from ids where slug = 'shop-b'$$, 'owner cannot save ZATCA details for another shop');
+select test.refused($$update public.zatca_profiles set vat_number = '123'$$, 'VAT numbers are 15 digits starting and ending with 3');
+select test.refused($$select * from public.zatca_units$$, 'owner cannot read the shop''s signing key');
+select test.refused($$insert into public.zatca_documents (business_id, kind, env, counter, uuid, number, hash, previous_hash, xml, qr, total, vat, issued_at) select id, 'invoice', 'sandbox', 1, gen_random_uuid(), 'x', 'h', 'p', '<x/>', 'q', 1, 0.13, now() from ids where slug = 'shop-a'$$, 'owner cannot write receipts');
+select test.refused($$select public.zatca_take_lease((select id from ids where slug = 'shop-a'), 60)$$, 'owner cannot take the invoice lease');
+select test.refused($$select * from public.zatca_status((select id from ids where slug = 'shop-b'))$$, 'owner cannot read another shop''s ZATCA status');
+select test.check((select count(*) from public.zatca_status((select id from ids where slug = 'shop-a'))) = 0, 'not connected yet');
+reset role;
+set role service_role;
+insert into public.zatca_units (business_id, env, private_key_sealed, csid_token, csid_secret_sealed, last_hash)
+  select id, 'sandbox', 'k', 't', 's', 'h' from public.businesses where slug = 'shop-a';
+select test.check(public.zatca_take_lease((select id from public.businesses where slug = 'shop-a'), 60), 'first worker gets the lease');
+select test.check(not public.zatca_take_lease((select id from public.businesses where slug = 'shop-a'), 60), 'a second worker waits');
+select public.zatca_release_lease((select id from public.businesses where slug = 'shop-a'));
+select test.check(public.zatca_take_lease((select id from public.businesses where slug = 'shop-a'), 60), 'lease is free again after release');
 reset role;
 
 \echo 'All database security tests passed.'

@@ -39,7 +39,15 @@ export interface InvoiceInput {
   issuedAt: Date;
   lines: Line[];
   method: "cash" | "card";
+  /** A credit note cancels (part of) an earlier invoice; a debit note adds to one. Default: invoice. */
+  kind?: "invoice" | "credit" | "debit";
+  /** For credit and debit notes: the original invoice's number. */
+  original?: string;
+  /** For credit and debit notes: why, e.g. "Payment cancelled". */
+  reason?: string;
 }
+
+const TYPE_CODE = { invoice: "388", credit: "381", debit: "383" } as const;
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\r/g, "&#xD;");
 const escAttr = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;").replace(/\t/g, "&#x9;").replace(/\n/g, "&#xA;").replace(/\r/g, "&#xD;");
@@ -114,9 +122,10 @@ function body(i: InvoiceInput, t: Totals, parts: { ext: string; qr: string; sign
       cbc("UUID", i.uuid),
       cbc("IssueDate", date),
       cbc("IssueTime", time),
-      cbc("InvoiceTypeCode", "388", [["name", "0200000"]]),
+      cbc("InvoiceTypeCode", TYPE_CODE[i.kind ?? "invoice"], [["name", "0200000"]]),
       cbc("DocumentCurrencyCode", "SAR"),
       cbc("TaxCurrencyCode", "SAR"),
+      ...(i.kind && i.kind !== "invoice" ? [cac("BillingReference", cac("InvoiceDocumentReference", cbc("ID", i.original ?? "")))] : []),
       cac("AdditionalDocumentReference", cbc("ID", "ICV"), cbc("UUID", String(i.counter))),
       cac(
         "AdditionalDocumentReference",
@@ -144,7 +153,11 @@ function body(i: InvoiceInput, t: Totals, parts: { ext: string; qr: string; sign
         ),
       ),
       cac("AccountingCustomerParty", cac("Party", cac("PostalAddress", cac("Country", cbc("IdentificationCode", "SA"))))),
-      cac("PaymentMeans", cbc("PaymentMeansCode", i.method === "cash" ? "10" : "48")),
+      cac(
+        "PaymentMeans",
+        cbc("PaymentMeansCode", i.method === "cash" ? "10" : "48"),
+        ...(i.kind && i.kind !== "invoice" ? [cbc("InstructionNote", i.reason ?? "Cancelled")] : []),
+      ),
       cac(
         "TaxTotal",
         tax(t.vat),

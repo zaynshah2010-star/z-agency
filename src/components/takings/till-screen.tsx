@@ -15,10 +15,10 @@ type Method = "card" | "cash";
 type Today = Record<string, { customers: number; total: number }>;
 
 const T: Record<Lang, Record<string, string>> = {
-  en: { onMachine: "Customer pays on your card machine", whenApproved: "Press Paid when the machine says approved", paidBtn: "Paid", sale: "Sale", language: "Language", inactive: "This till link isn’t active. Ask the owner for a new one.", tooMany: "Too many taps. Wait a moment.", tooLate: "Too late to undo. Ask the owner to cancel it.", method: "Choose cash or card.", enterAmount: "Enter an amount, for example 50.", belowFrom: "That’s below the starting price.", generic: "Something went wrong. Try again.", who: "Who’s cutting?", noBarber: "Shop", paid: "Paid by", card: "Card", cash: "Cash", tap: "Tap the service", other: "Other", amount: "Amount", save: "Save", cancel: "Cancel", logged: "Logged", undo: "Undo", undone: "Undone", today: "today", customers: "customers", commission: "commission", offline: "No internet. The payment wasn’t saved, try again.", from: "from", feedback: "Feedback", scan: "Scan to rate your visit", close: "Close", noServices: "Add services and prices in Zagency, or use Other." },
-  ar: { onMachine: "العميل يدفع على جهاز البطاقة", whenApproved: "اضغط «تم الدفع» عندما يظهر «مقبول» على الجهاز", paidBtn: "تم الدفع", sale: "بيع", language: "اللغة", inactive: "رابط الكاشير غير فعّال. اطلب رابطًا جديدًا من صاحب المحل.", tooMany: "ضغطات كثيرة. انتظر لحظة.", tooLate: "فات وقت التراجع. اطلب من صاحب المحل إلغاءه.", method: "اختر نقدًا أو بطاقة.", enterAmount: "أدخل المبلغ، مثل 50.", belowFrom: "المبلغ أقل من السعر الأساسي.", generic: "حدث خطأ. حاول مرة أخرى.", who: "مين يحلق؟", noBarber: "المحل", paid: "طريقة الدفع", card: "بطاقة", cash: "نقدًا", tap: "اضغط على الخدمة", other: "أخرى", amount: "المبلغ", save: "حفظ", cancel: "إلغاء", logged: "تم التسجيل", undo: "تراجع", undone: "تم التراجع", today: "اليوم", customers: "عملاء", commission: "عمولة", offline: "لا يوجد إنترنت. لم يُحفظ الدفع، حاول مرة أخرى.", from: "من", feedback: "التقييم", scan: "امسح الرمز لتقييم زيارتك", close: "إغلاق", noServices: "أضف الخدمات والأسعار في Zagency، أو استخدم أخرى." },
-  ur: { onMachine: "گاہک آپ کی کارڈ مشین پر ادائیگی کرے", whenApproved: "جب مشین «منظور» دکھائے تو «ادا ہو گیا» دبائیں", paidBtn: "ادا ہو گیا", sale: "فروخت", language: "زبان", inactive: "یہ ٹل لنک فعال نہیں۔ مالک سے نیا لنک لیں۔", tooMany: "بہت زیادہ ٹیپ۔ تھوڑا انتظار کریں۔", tooLate: "واپس لینے کا وقت ختم۔ مالک سے منسوخ کروائیں۔", method: "نقد یا کارڈ منتخب کریں۔", enterAmount: "رقم درج کریں، مثلاً 50۔", belowFrom: "یہ رقم شروع کی قیمت سے کم ہے۔", generic: "کچھ غلط ہو گیا۔ دوبارہ کوشش کریں۔", who: "کون کاٹ رہا ہے؟", noBarber: "دکان", paid: "ادائیگی", card: "کارڈ", cash: "نقد", tap: "سروس پر ٹیپ کریں", other: "دیگر", amount: "رقم", save: "محفوظ کریں", cancel: "منسوخ", logged: "درج ہو گیا", undo: "واپس لیں", undone: "واپس لے لیا", today: "آج", customers: "گاہک", commission: "کمیشن", offline: "انٹرنیٹ نہیں۔ ادائیگی محفوظ نہیں ہوئی، دوبارہ کوشش کریں۔", from: "سے شروع", feedback: "رائے", scan: "اپنے وزٹ کی ریٹنگ کے لیے اسکین کریں", close: "بند کریں", noServices: "Zagency میں سروسز اور قیمتیں شامل کریں، یا دیگر استعمال کریں۔" },
-  hi: { onMachine: "ग्राहक आपकी कार्ड मशीन पर भुगतान करे", whenApproved: "जब मशीन «मंज़ूर» दिखाए तो «भुगतान हो गया» दबाएँ", paidBtn: "भुगतान हो गया", sale: "बिक्री", language: "भाषा", inactive: "यह टिल लिंक चालू नहीं है। मालिक से नया लिंक लें।", tooMany: "बहुत ज़्यादा टैप। थोड़ा रुकें।", tooLate: "वापस लेने का समय खत्म। मालिक से रद्द करवाएँ।", method: "नकद या कार्ड चुनें।", enterAmount: "रकम डालें, जैसे 50।", belowFrom: "यह रकम शुरुआती कीमत से कम है।", generic: "कुछ गलत हुआ। फिर से कोशिश करें।", who: "कौन काट रहा है?", noBarber: "दुकान", paid: "भुगतान", card: "कार्ड", cash: "नकद", tap: "सेवा पर टैप करें", other: "अन्य", amount: "रकम", save: "सेव करें", cancel: "रद्द", logged: "दर्ज हो गया", undo: "वापस लें", undone: "वापस लिया", today: "आज", customers: "ग्राहक", commission: "कमीशन", offline: "इंटरनेट नहीं है। भुगतान सेव नहीं हुआ, फिर से कोशिश करें।", from: "से शुरू", feedback: "फ़ीडबैक", scan: "अपने अनुभव को रेट करने के लिए स्कैन करें", close: "बंद करें", noServices: "Zagency में सेवाएँ और कीमतें जोड़ें, या अन्य इस्तेमाल करें।" },
+  en: { receipt: "Receipt", receiptScan: "Scan for your receipt", receiptWait: "Making the receipt…", receiptLate: "The receipt isn’t ready yet. Try again in a moment.", onMachine: "Customer pays on your card machine", whenApproved: "Press Paid when the machine says approved", paidBtn: "Paid", sale: "Sale", language: "Language", inactive: "This till link isn’t active. Ask the owner for a new one.", tooMany: "Too many taps. Wait a moment.", tooLate: "Too late to undo. Ask the owner to cancel it.", method: "Choose cash or card.", enterAmount: "Enter an amount, for example 50.", belowFrom: "That’s below the starting price.", generic: "Something went wrong. Try again.", who: "Who’s cutting?", noBarber: "Shop", paid: "Paid by", card: "Card", cash: "Cash", tap: "Tap the service", other: "Other", amount: "Amount", save: "Save", cancel: "Cancel", logged: "Logged", undo: "Undo", undone: "Undone", today: "today", customers: "customers", commission: "commission", offline: "No internet. The payment wasn’t saved, try again.", from: "from", feedback: "Feedback", scan: "Scan to rate your visit", close: "Close", noServices: "Add services and prices in Zagency, or use Other." },
+  ar: { receipt: "الفاتورة", receiptScan: "امسح للحصول على فاتورتك", receiptWait: "جارٍ إنشاء الفاتورة…", receiptLate: "الفاتورة ليست جاهزة بعد. حاول بعد لحظة.", onMachine: "العميل يدفع على جهاز البطاقة", whenApproved: "اضغط «تم الدفع» عندما يظهر «مقبول» على الجهاز", paidBtn: "تم الدفع", sale: "بيع", language: "اللغة", inactive: "رابط الكاشير غير فعّال. اطلب رابطًا جديدًا من صاحب المحل.", tooMany: "ضغطات كثيرة. انتظر لحظة.", tooLate: "فات وقت التراجع. اطلب من صاحب المحل إلغاءه.", method: "اختر نقدًا أو بطاقة.", enterAmount: "أدخل المبلغ، مثل 50.", belowFrom: "المبلغ أقل من السعر الأساسي.", generic: "حدث خطأ. حاول مرة أخرى.", who: "مين يحلق؟", noBarber: "المحل", paid: "طريقة الدفع", card: "بطاقة", cash: "نقدًا", tap: "اضغط على الخدمة", other: "أخرى", amount: "المبلغ", save: "حفظ", cancel: "إلغاء", logged: "تم التسجيل", undo: "تراجع", undone: "تم التراجع", today: "اليوم", customers: "عملاء", commission: "عمولة", offline: "لا يوجد إنترنت. لم يُحفظ الدفع، حاول مرة أخرى.", from: "من", feedback: "التقييم", scan: "امسح الرمز لتقييم زيارتك", close: "إغلاق", noServices: "أضف الخدمات والأسعار في Zagency، أو استخدم أخرى." },
+  ur: { receipt: "رسید", receiptScan: "اپنی رسید کے لیے اسکین کریں", receiptWait: "رسید بن رہی ہے…", receiptLate: "رسید ابھی تیار نہیں۔ تھوڑی دیر میں دوبارہ کوشش کریں۔", onMachine: "گاہک آپ کی کارڈ مشین پر ادائیگی کرے", whenApproved: "جب مشین «منظور» دکھائے تو «ادا ہو گیا» دبائیں", paidBtn: "ادا ہو گیا", sale: "فروخت", language: "زبان", inactive: "یہ ٹل لنک فعال نہیں۔ مالک سے نیا لنک لیں۔", tooMany: "بہت زیادہ ٹیپ۔ تھوڑا انتظار کریں۔", tooLate: "واپس لینے کا وقت ختم۔ مالک سے منسوخ کروائیں۔", method: "نقد یا کارڈ منتخب کریں۔", enterAmount: "رقم درج کریں، مثلاً 50۔", belowFrom: "یہ رقم شروع کی قیمت سے کم ہے۔", generic: "کچھ غلط ہو گیا۔ دوبارہ کوشش کریں۔", who: "کون کاٹ رہا ہے؟", noBarber: "دکان", paid: "ادائیگی", card: "کارڈ", cash: "نقد", tap: "سروس پر ٹیپ کریں", other: "دیگر", amount: "رقم", save: "محفوظ کریں", cancel: "منسوخ", logged: "درج ہو گیا", undo: "واپس لیں", undone: "واپس لے لیا", today: "آج", customers: "گاہک", commission: "کمیشن", offline: "انٹرنیٹ نہیں۔ ادائیگی محفوظ نہیں ہوئی، دوبارہ کوشش کریں۔", from: "سے شروع", feedback: "رائے", scan: "اپنے وزٹ کی ریٹنگ کے لیے اسکین کریں", close: "بند کریں", noServices: "Zagency میں سروسز اور قیمتیں شامل کریں، یا دیگر استعمال کریں۔" },
+  hi: { receipt: "रसीद", receiptScan: "अपनी रसीद के लिए स्कैन करें", receiptWait: "रसीद बन रही है…", receiptLate: "रसीद अभी तैयार नहीं है। थोड़ी देर में फिर कोशिश करें।", onMachine: "ग्राहक आपकी कार्ड मशीन पर भुगतान करे", whenApproved: "जब मशीन «मंज़ूर» दिखाए तो «भुगतान हो गया» दबाएँ", paidBtn: "भुगतान हो गया", sale: "बिक्री", language: "भाषा", inactive: "यह टिल लिंक चालू नहीं है। मालिक से नया लिंक लें।", tooMany: "बहुत ज़्यादा टैप। थोड़ा रुकें।", tooLate: "वापस लेने का समय खत्म। मालिक से रद्द करवाएँ।", method: "नकद या कार्ड चुनें।", enterAmount: "रकम डालें, जैसे 50।", belowFrom: "यह रकम शुरुआती कीमत से कम है।", generic: "कुछ गलत हुआ। फिर से कोशिश करें।", who: "कौन काट रहा है?", noBarber: "दुकान", paid: "भुगतान", card: "कार्ड", cash: "नकद", tap: "सेवा पर टैप करें", other: "अन्य", amount: "रकम", save: "सेव करें", cancel: "रद्द", logged: "दर्ज हो गया", undo: "वापस लें", undone: "वापस लिया", today: "आज", customers: "ग्राहक", commission: "कमीशन", offline: "इंटरनेट नहीं है। भुगतान सेव नहीं हुआ, फिर से कोशिश करें।", from: "से शुरू", feedback: "फ़ीडबैक", scan: "अपने अनुभव को रेट करने के लिए स्कैन करें", close: "बंद करें", noServices: "Zagency में सेवाएँ और कीमतें जोड़ें, या अन्य इस्तेमाल करें।" },
 };
 
 const STORE = "zag_till";
@@ -54,7 +54,9 @@ export function TillScreen({
   const [today, setToday] = useState<Today>(initialToday);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [last, setLast] = useState<{ id: string; text: ReactNode; at: number; qr: string | null } | null>(null);
+  const [last, setLast] = useState<{ id: string; text: ReactNode; at: number; qr: string | null; zatca: boolean } | null>(null);
+  const [receiptBusy, setReceiptBusy] = useState(false);
+  const [qrTitle, setQrTitle] = useState<string | null>(null);
   const [showQr, setShowQr] = useState<string | null>(null);
   // Keep the tablet's screen on while the till is open (where the browser allows it).
   useEffect(() => {
@@ -120,7 +122,7 @@ export function TillScreen({
 
   async function call(body: Record<string, unknown>) {
     const res = await fetch(`/api/till/${token}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const data = (await res.json().catch(() => null)) as { error?: string; paymentId?: string; amount?: number; service?: string; feedbackQr?: string | null; today?: Today } | null;
+    const data = (await res.json().catch(() => null)) as { error?: string; paymentId?: string; amount?: number; service?: string; feedbackQr?: string | null; zatca?: boolean; ready?: boolean; qr?: string | null; today?: Today } | null;
     if (!res.ok) throw new Error(data?.error ?? "error");
     if (data?.today) setToday(data.today);
     return data;
@@ -142,6 +144,7 @@ export function TillScreen({
         ),
         at: Date.now(),
         qr: data!.feedbackQr ?? null,
+        zatca: Boolean(data!.zatca),
       });
       setMethod("card");
       setPad(null);
@@ -150,6 +153,29 @@ export function TillScreen({
       setError(e instanceof TypeError ? t.offline : t[SERVER_ERRORS[(e as Error).message] ?? "generic"]);
     } finally {
       setBusy(false);
+    }
+  }
+
+  /** The ZATCA receipt is made a moment after Paid; wait for it a few seconds, then show its QR. */
+  async function showReceipt() {
+    if (!last || receiptBusy) return;
+    setReceiptBusy(true);
+    setError(null);
+    try {
+      for (let i = 0; i < 8; i++) {
+        const data = await call({ action: "receipt", paymentId: last.id });
+        if (data?.ready && data.qr) {
+          setQrTitle(t.receiptScan);
+          setShowQr(data.qr);
+          return;
+        }
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+      setError(t.receiptLate);
+    } catch (e) {
+      setError(e instanceof TypeError ? t.offline : t.generic);
+    } finally {
+      setReceiptBusy(false);
     }
   }
 
@@ -345,9 +371,15 @@ export function TillScreen({
           <div className="flex items-center justify-between gap-3 rounded-xl border border-sage/40 bg-sage/10 px-4 py-3">
             <p className="text-[15px] text-chalk">{last.text}</p>
             {last.qr ? (
-              <button type="button" onClick={() => setShowQr(last.qr)} className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-brass px-3 text-[14px] font-medium text-ink">
+              <button type="button" onClick={() => { setQrTitle(null); setShowQr(last.qr); }} className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-brass px-3 text-[14px] font-medium text-ink">
                 <QrCode className="h-4 w-4" aria-hidden="true" />
                 {t.feedback}
+              </button>
+            ) : null}
+            {last.zatca ? (
+              <button type="button" onClick={() => void showReceipt()} disabled={receiptBusy} className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-chalk px-3 text-[14px] font-medium text-ink disabled:opacity-60">
+                {receiptBusy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <QrCode className="h-4 w-4" aria-hidden="true" />}
+                {receiptBusy ? t.receiptWait : t.receipt}
               </button>
             ) : null}
             <button type="button" onClick={() => void undo()} disabled={busy} className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-line-strong px-3 text-[14px] text-soft">
@@ -401,9 +433,9 @@ export function TillScreen({
         </div>
       ) : null}
       {showQr ? (
-        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-ink/95 p-6" role="dialog" aria-modal="true" aria-label={t.scan}>
-          <p className="text-center text-[22px] font-medium text-chalk">{t.scan}</p>
-          {/* Our own server made this SVG from the feedback link; it holds no user text. */}
+        <div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-ink/95 p-6" role="dialog" aria-modal="true" aria-label={qrTitle ?? t.scan}>
+          <p className="text-center text-[22px] font-medium text-chalk">{qrTitle ?? t.scan}</p>
+          {/* Our own server made this SVG from the feedback or receipt link; it holds no user text. */}
           <div className="w-full max-w-[340px] rounded-2xl bg-white p-4 [&_svg]:h-auto [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: showQr }} />
           <button type="button" onClick={() => setShowQr(null)} className="h-12 rounded-xl border border-line-strong px-8 text-[16px] text-soft">
             {t.close}

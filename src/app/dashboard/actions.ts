@@ -1,6 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
+import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { processShop } from "@/lib/zatca/service";
 import { hasAllNames, parseServiceNames, translateServiceName, type ServiceNames } from "@/lib/i18n/service-names";
 import { createLlmFromEnv } from "@/lib/ai/llm";
 import { redirect } from "next/navigation";
@@ -261,6 +264,72 @@ export async function voidPayment(_prev: ActionState, fd: FormData): Promise<Act
   if (reason.length < 3) return failure("Give a short reason, for example “wrong service”.");
   const { error } = await o.supabase.rpc("void_payment", { p_payment_id: id, p_reason: reason.slice(0, 200) });
   if (error) return failure(error.code === "P0002" ? "That payment was already cancelled." : "Couldn't cancel it. Try again.");
+  // If it had a ZATCA receipt, the credit note is made and reported in the background.
+  const admin = getSupabaseAdmin();
+  if (admin) after(() => processShop(admin, o.business.id).then(() => undefined, (e) => console.error("zatca", e)));
   revalidatePath("/dashboard/takings");
+  return success();
+}
+
+/* ---------------------------------------------------------------- ZATCA */
+
+const ZATCA_FIELDS = {
+  legal_name: { label: "Legal name (as on your CR)", min: 2, max: 120 },
+  street: { label: "Street", min: 2, max: 120 },
+  district: { label: "District", min: 2, max: 80 },
+  city: { label: "City", min: 2, max: 80 },
+} as const;
+
+/** The seller details printed on every ZATCA receipt. */
+export async function saveZatcaProfile(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const o = await owner("business");
+  if (!o.ok) return o.state;
+  const v = (k: string) => String(fd.get(k) ?? "").trim();
+  for (const [k, f] of Object.entries(ZATCA_FIELDS)) {
+    const s = v(k);
+    if (s.length < f.min) return failure(`${f.label} is required.`);
+    if (s.length > f.max) return failure(`${f.label} must be ${f.max} characters or fewer.`);
+  }
+  const vat = v("vat_number").replace(/\s+/g, "");
+  if (!/^3[0-9]{13}3$/.test(vat)) return failure("The VAT number is 15 digits and starts and ends with 3.");
+  const cr = v("cr_number").replace(/\s+/g, "");
+  if (!/^[0-9]{10}$/.test(cr)) return failure("The CR number is 10 digits.");
+  const building = v("building");
+  if (!/^[0-9]{4}$/.test(building)) return failure("The building number is 4 digits (on your national address).");
+  const postal = v("postal_code");
+  if (!/^[0-9]{5}$/.test(postal)) return failure("The postal code is 5 digits.");
+  const { error } = await o.supabase.from("zatca_profiles").upsert({
+    business_id: o.business.id,
+    legal_name: v("legal_name"),
+    vat_number: vat,
+    cr_number: cr,
+    street: v("street"),
+    building,
+    district: v("district"),
+    city: v("city"),
+    postal_code: postal,
+    updated_at: new Date().toISOString(),
+  });
+  if (error) return dbFailure(error);
+  revalidatePath("/dashboard/business");
+  return success();
+}
+
+/** Registers the shop with ZATCA using the one-time code from the Fatoora portal. */
+export async function connectZatca(_prev: ActionState, fd: FormData): Promise<ActionState> {
+  const o = await owner("business");
+  if (!o.ok) return o.state;
+  const otp = String(fd.get("otp") ?? "").replace(/\s+/g, "");
+  const envRaw = String(fd.get("env") ?? "");
+  const env = envRaw === "production" || envRaw === "simulation" || envRaw === "sandbox" ? envRaw : null;
+  if (!env) return failure("Choose where to connect.");
+  // The sandbox takes ZATCA's published test code; the real portals need the owner's own.
+  const code = env === "sandbox" ? "123345" : otp;
+  const admin = getSupabaseAdmin();
+  if (!admin) return failure("Couldn't save. Check your connection and try again.");
+  const { connectShop } = await import("@/lib/zatca/service");
+  const r = await connectShop(admin, o.business.id, code, env).catch((e) => ({ ok: false as const, error: `ZATCA didn't answer: ${String(e).slice(0, 200)}` }));
+  if (!r.ok) return failure(r.error);
+  revalidatePath("/dashboard/business");
   return success();
 }
