@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { updateAiSettings } from "@/app/dashboard/actions";
 import { FormStatus, SubmitButton, useActionForm } from "@/components/ui/action-form";
 import { Field, Input, Switch, Textarea } from "@/components/ui/form";
@@ -71,10 +70,7 @@ export function AiSettingsForm({ settings, alertsIncluded = true }: { settings: 
       <Panel title={t("Handover alerts")} description={t("Optional. Get a message in Slack, Discord, Zapier or Make when a customer needs you.")}>
         {!alertsIncluded ? (
           <p className="text-sm leading-relaxed text-mute">
-            Alerts come with human handover on Growth and Complete.{" "}
-            <Link href="/dashboard/package" className="text-brass hover:underline">
-              {t("See packages")}
-            </Link>
+            {t("Alerts start working once your receptionist is live.")}
           </p>
         ) : (
         <Field

@@ -6,12 +6,12 @@ import type { SubscriptionStatus } from "@/lib/billing/access";
 import type { Translate } from "@/lib/i18n/translate";
 import { getDashT } from "@/lib/i18n/dash-server";
 
-/** Shown in place of a feature the shop's package doesn't include. */
+/** Shown in place of a feature that isn't switched on for the shop yet. */
 export function PlanLock({
   title,
   children,
   compact = false,
-  action = "See packages",
+  action = "Go to Account",
   t = (s) => s,
 }: {
   title: string;
@@ -41,19 +41,19 @@ export function PlanLock({
 const AREA_LOCK_COPY: Record<SubscriptionStatus, { title: string; body: string }> = {
   onboarding: {
     title: "Opens when your receptionist goes live",
-    body: "This part of the dashboard starts working once your trial or subscription is active.",
+    body: "This part of the dashboard starts working once Zagency switches your receptionist on.",
   },
   past_due: {
     title: "Paused until your payment goes through",
     body: "Your last payment didn't go through, so this is paused. Nothing has been deleted: it all comes back as soon as the payment is made.",
   },
   expired: {
-    title: "Paused while your subscription is ended",
-    body: "Your subscription has ended, so this is paused. Nothing has been deleted: it all comes back when you subscribe again.",
+    title: "Paused while your service has ended",
+    body: "Your Zagency service has ended, so this is paused. Nothing has been deleted: it all comes back when you renew.",
   },
   trialing: { title: "Not available", body: "This isn't part of your trial." },
-  active: { title: "Not available", body: "This isn't part of your package." },
-  cancelled: { title: "Not available", body: "This isn't part of your package." },
+  active: { title: "Not available", body: "This isn't switched on for your shop." },
+  cancelled: { title: "Not available", body: "This isn't switched on for your shop." },
 };
 
 /** A whole dashboard page the shop's subscription status doesn't open (checked on the server). */
@@ -63,7 +63,7 @@ export async function AreaLocked({ title, description, status }: { title: string
   return (
     <>
       <PageHeader title={t(title)} description={description ? t(description) : undefined} />
-      <PlanLock title={copy.title} action="Go to Package" t={t}>
+      <PlanLock title={copy.title} t={t}>
         {t(copy.body)}
       </PlanLock>
     </>

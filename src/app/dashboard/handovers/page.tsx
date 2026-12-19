@@ -28,8 +28,8 @@ export default async function HandoversPage({ searchParams }: { searchParams: Pr
     return (
       <>
         <PageHeader title={t("Handovers")} description={t("Complaints, refunds and requests for a person, passed from the receptionist to you.")} />
-        <PlanLock title="Handovers come with Growth and Complete" t={t}>
-          {t("On your package the receptionist gives customers your phone number or email when they need a person. With Growth, it logs the request here with their contact details, alerts you in Slack or Discord if you like, and lets you track each one to resolved.")}
+        <PlanLock title="Handovers start when your receptionist is live" t={t}>
+          {t("Complaints, refunds and requests for a person will be logged here with the customer's contact details, so you can call them back.")}
         </PlanLock>
       </>
     );

@@ -80,8 +80,8 @@ export function SubscriptionBanner({ access, support, t, locale }: { access: Acc
   switch (access.status) {
     case "onboarding":
       return (
-        <Banner tone="brass" title={t("Your receptionist isn't live yet")} action={action("Choose a package")}>
-          {t("Add your services, opening times and FAQs now. Customers can use the receptionist once your trial or subscription is active.")}
+        <Banner tone="brass" title={t("Your receptionist isn't live yet")} action={action("Go to Account")}>
+          {t("Add your services, opening times and FAQs now. Customers can use the receptionist once Zagency switches it on for your shop.")}
         </Banner>
       );
     case "trialing": {
@@ -90,20 +90,20 @@ export function SubscriptionBanner({ access, support, t, locale }: { access: Acc
       const used = access.trialConversationsUsed ?? 0;
       const ends = access.trialEnd ? t("Your trial ends {date}", { date: formatDateTime(access.trialEnd.toISOString(), locale) }) : t("You're on a trial");
       return (
-        <Banner tone="brass" title={left === null ? t("Free trial") : left === 1 ? t("Free trial: 1 day left") : t("Free trial: {n} days left", { n: left })} action={action("Choose a package")}>
+        <Banner tone="brass" title={left === null ? t("Free trial") : left === 1 ? t("Free trial: 1 day left") : t("Free trial: {n} days left", { n: left })} action={action("Go to Account")}>
           {ends}. {t("{used} of {allowance} trial conversations used.", { used, allowance })}
         </Banner>
       );
     }
     case "past_due":
       return (
-        <Banner tone="ember" title={t("Your last payment didn't go through")} action={action("Go to Package")}>
+        <Banner tone="ember" title={t("Your last payment didn't go through")} action={action("Go to Account")}>
           {t("The receptionist is off for customers until it's paid. Your billing, details and billing history are all still here.")}
         </Banner>
       );
     case "cancelled":
       return (
-        <Banner tone="brass" title={t("Your subscription is cancelled")} action={action("Go to Package")}>
+        <Banner tone="brass" title={t("Your service is ending")} action={action("Go to Account")}>
           {access.periodEnd
             ? t("Everything keeps working until {date}, then the receptionist switches off.", { date: formatDateTime(access.periodEnd.toISOString(), locale) })
             : t("Everything keeps working until the end of your paid period, then the receptionist switches off.")}
@@ -111,8 +111,8 @@ export function SubscriptionBanner({ access, support, t, locale }: { access: Acc
       );
     case "expired":
       return (
-        <Banner tone="ember" title={t("Your subscription has ended")} action={action("Choose a package")}>
-          {t("The receptionist is off for customers. Your details and billing history are kept, and everything comes back when you subscribe again.")}
+        <Banner tone="ember" title={t("Your Zagency service has ended")} action={action("Go to Account")}>
+          {t("The receptionist is off for customers. Your details and history are kept, and everything comes back when you renew.")}
         </Banner>
       );
     default:

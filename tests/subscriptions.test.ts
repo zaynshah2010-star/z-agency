@@ -56,10 +56,10 @@ describe("access from the database", () => {
     assert.equal(toAccess(row({ status: "superuser" })).status, "onboarding");
   });
 
-  it("3. a paid shop gets its package's features", () => {
+  it("3. a live shop gets every feature, whatever its plan row says", () => {
     const a = toAccess(row());
     assert.equal(a.canUseAi, true);
-    assert.deepEqual(a.limits, PLAN_LIMITS.growth);
+    assert.deepEqual(a.limits, PLAN_LIMITS.complete);
     assert.equal(a.periodEnd?.toISOString(), "2027-01-05T10:00:00.000Z");
   });
 

@@ -54,7 +54,7 @@ export default async function ConversationPage({ params }: { params: Promise<{ i
           {t("Conversations")}
         </Link>
         <PlanLock title="This conversation is older than your history" t={t}>
-          {t("Your package shows the last {n} days of conversations. Growth and Complete keep your full history.", { n: limits.historyDays ?? 0 })}
+          {t("Until your receptionist is live, the dashboard shows the last {n} days of conversations.", { n: limits.historyDays ?? 0 })}
         </PlanLock>
       </>
     );

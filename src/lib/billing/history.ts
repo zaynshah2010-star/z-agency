@@ -1,6 +1,6 @@
 import { BRAND } from "../brand";
 
-/** Wording for subscription and billing history, shared by the Package page and Super Admin. */
+/** Wording for subscription and billing history, shared by the Account page and Super Admin. */
 export const EVENT_LABELS: Record<string, string> = {
   created: "Account created",
   trial_started: "Trial started",
@@ -8,7 +8,7 @@ export const EVENT_LABELS: Record<string, string> = {
   activated: "Subscription started",
   reactivated: "Payment recovered, subscription active again",
   renewed: "Renewed",
-  plan_changed: "Package changed",
+  plan_changed: "Account changed",
   past_due: "Payment failed, receptionist paused",
   cancellation_scheduled: "Cancelled, active until the end of the period",
   cancellation_withdrawn: "Cancellation withdrawn",

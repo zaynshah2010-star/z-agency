@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { limitsFor, NO_PLAN_LIMITS, PLAN_LIMITS, PLANS, TRIAL_LIMITS, type PlanId, type PlanLimits } from "../pricing";
+import { NO_PLAN_LIMITS, PLAN_LIMITS, PLANS, TRIAL_LIMITS, type PlanId, type PlanLimits } from "../pricing";
 
 /*
  * What a shop can do right now. The decision is made by the database function business_access(), which
@@ -58,7 +58,8 @@ export function toAccess(row: Record<string, unknown> | null | undefined): Acces
     periodEnd: date(row?.current_period_end),
     cancelAtPeriodEnd: row?.cancel_at_period_end === true,
     trialConversationsUsed: typeof used === "number" ? used : used == null ? null : Number(used) || 0,
-    limits: canUseAi ? limitsFor(plan) : NO_PLAN_LIMITS,
+    // Zagency is sold as one product now: a live shop gets every feature, whatever plan row it has.
+    limits: canUseAi ? PLAN_LIMITS.complete : NO_PLAN_LIMITS,
     devBypass: false,
   };
 }

@@ -35,7 +35,7 @@ const NAV = [
   { href: "/dashboard/services", label: "Services & prices", icon: Scissors },
   { href: "/dashboard/faqs", label: "FAQs", icon: CircleHelp },
   { href: "/dashboard/settings", label: "AI settings", icon: SlidersHorizontal },
-  { href: "/dashboard/package", label: "Package", icon: CreditCard },
+  { href: "/dashboard/package", label: "Account", icon: CreditCard },
 ];
 
 export function Sidebar({
@@ -54,7 +54,7 @@ export function Sidebar({
   email: string;
   isAdmin?: boolean;
   planLabel: string;
-  /** False on packages without the handover inbox: the link stays, marked as part of Growth. */
+  /** False until the shop is live. */
   handoversIncluded: boolean;
   /** Pages the subscription status doesn't open (enforced on the server; marked here so it isn't a surprise). */
   locked?: string[];
@@ -86,8 +86,6 @@ export function Sidebar({
             <span className="flex-1">{t(label)}</span>
             {locked.includes(href) ? (
               <Lock className="h-3.5 w-3.5 text-mute" aria-label={t("Not available on your current subscription")} />
-            ) : href === "/dashboard/handovers" && !handoversIncluded ? (
-              <span className="rounded-full border border-line-strong px-1.5 text-[11px] leading-[18px] text-mute">{t("Growth")}</span>
             ) : null}
             {!locked.includes(href) && href === "/dashboard/handovers" && handoversIncluded && openHandovers > 0 ? (
               <span className="tnum rounded-full bg-brass px-1.5 text-[11px] font-semibold leading-[18px] text-ink" aria-label={t("{n} open", { n: openHandovers })}>

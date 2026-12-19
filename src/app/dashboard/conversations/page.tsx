@@ -43,7 +43,7 @@ export default async function ConversationsPage({ searchParams }: { searchParams
         description={
           limits.historyDays === null
             ? t("Every chat your customers have had with the assistant, newest first.")
-            : t("Chats from the last {n} days, newest first. Growth and Complete keep your full history.", { n: limits.historyDays })
+            : t("Chats from the last {n} days, newest first.", { n: limits.historyDays })
         }
       />
       <Panel bodyClassName="p-0 sm:p-0">

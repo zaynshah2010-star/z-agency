@@ -8,7 +8,6 @@ import { getOwnerContext, getShopAccess } from "@/lib/auth/context";
 import { lockedHrefs, STATUS_LABEL } from "@/lib/billing/access";
 import { devBypassEnabled } from "@/lib/billing/dev-bypass";
 import { getAppUrl, getSupabasePublicEnv } from "@/lib/env";
-import { planName } from "@/lib/pricing";
 import { getDashT } from "@/lib/i18n/dash-server";
 import { dashTable } from "@/lib/i18n/dash";
 import { DashLangProvider } from "@/components/dashboard/dash-lang";
@@ -57,11 +56,8 @@ export default async function DashboardLayout({ children }: { children: ReactNod
       .neq("status", "resolved");
     openHandovers = count ?? 0;
   }
-  const planLabel = access.plan
-    ? access.status === "active"
-      ? t("{plan} package", { plan: planName(access.plan) })
-      : `${planName(access.plan)}: ${t(STATUS_LABEL[access.status]).toLowerCase()}`
-    : t("No package yet");
+  // The shop's status, never a package name: Zagency is sold as one product.
+  const planLabel = access.canUseAi ? t("Live") : t(STATUS_LABEL[access.status]);
 
   return (
     <DashLangProvider lang={lang} table={dashTable(lang)}>

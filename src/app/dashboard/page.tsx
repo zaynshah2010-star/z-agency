@@ -19,7 +19,7 @@ export default async function OverviewPage() {
   if (!business) return null;
   const { t, locale } = await getDashT();
   const access = await getShopAccess();
-  const { plan, limits } = access;
+  const { limits } = access;
   // Conversation previews only where the Conversations page itself is open.
   const showActivity = areaAllowed(access, "conversations");
   const bid = business.id;
@@ -65,7 +65,7 @@ export default async function OverviewPage() {
           {
             label: t("This month"),
             value: monthCount.count ?? 0,
-            hint: plan ? t("Of {n} included", { n: limits.monthlyConversations.toLocaleString(locale) }) : t("Since the 1st"),
+            hint: t("Since the 1st"),
           },
         ]),
   ];
@@ -82,7 +82,7 @@ export default async function OverviewPage() {
     },
     access.canUseAi
       ? { done: totalCount > 0, label: t("Send a test message from your chat page"), href: `/b/${business.slug}` }
-      : { done: false, label: t("Start your trial or choose a package"), href: "/dashboard/package" },
+      : { done: false, label: t("Ask Zagency to switch your receptionist on"), href: "/dashboard/package" },
   ];
   const remaining = checklist.filter((c) => !c.done).length;
   const chatUrl = `${getAppUrl()}/b/${business.slug}`;
@@ -171,7 +171,7 @@ export default async function OverviewPage() {
         >
           {!limits.enquiryManagement ? (
             <PlanLock title="Pass customers to your team" compact t={t}>
-              {t("With Growth, the receptionist hands complaints, refunds and requests for a person to you, with their contact details. For now it gives customers your phone number or email instead.")}
+              {t("Once your receptionist is live, complaints, refunds and requests for a person show up here with the customer's contact details.")}
             </PlanLock>
           ) : handoverRows.length === 0 ? (
             <EmptyState icon={<LifeBuoy className="h-7 w-7" />} title={t("Nothing waiting")}>

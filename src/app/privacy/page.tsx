@@ -67,7 +67,7 @@ export default function PrivacyPage() {
               them in your dashboard. If a customer gives their name, phone number or email in the chat, that is saved with the conversation.
             </li>
             <li>
-              <strong>Handover requests</strong> (Growth and Complete). When a customer needs a person: the reason, their message and any contact
+              <strong>Handover requests.</strong> When a customer needs a person: the reason, their message and any contact
               details they give, so you can follow up.
             </li>
             <li>
@@ -77,8 +77,12 @@ export default function PrivacyPage() {
               with the feedback.
             </li>
             <li>
-              <strong>Billing.</strong> When you buy a package through Whop, we receive your email address, which package you bought, the
-              membership status and the renewal date, so we can switch your package on. We never receive card details.
+              <strong>Billing.</strong> If a shop pays through Whop, we receive its email address, the membership status and the renewal
+              date, so we can switch the receptionist on. We never receive card details.
+            </li>
+            <li>
+              <strong>ZATCA receipts (Saudi shops).</strong> For shops connected to ZATCA e-invoicing: each sale's receipt (the shop's VAT
+              details, the service, the amount and VAT), which is sent to ZATCA as Saudi law requires and kept for six years.
             </li>
             <li>
               <strong>Demo requests and waitlists.</strong> Your name, shop name, email and, if you give them, phone number and message, so we
@@ -89,7 +93,7 @@ export default function PrivacyPage() {
               the visitor's IP address. We don't store raw IP addresses ourselves.
             </li>
             <li>
-              <strong>Staff actions.</strong> When {BRAND.name} staff pause a shop, change a package or open a shop's conversations, it's
+              <strong>Staff actions.</strong> When {BRAND.name} staff pause a shop, change its access or open a shop's conversations, it's
               recorded in an audit log that can't be edited.
             </li>
           </ul>
@@ -124,7 +128,10 @@ export default function PrivacyPage() {
               the owner. Groq is based in the United States, so this data leaves the UK.
             </li>
             <li>
-              <strong>Whop</strong> takes payments for packages.
+              <strong>Whop</strong> takes payments for shops that pay online.
+            </li>
+            <li>
+              <strong>ZATCA</strong> (Saudi Arabia's Zakat, Tax and Customs Authority) receives the receipts of shops connected to e-invoicing.
             </li>
             <li>
               <strong>Slack, Discord, Zapier or Make</strong>, only if a shop owner turns on handover alerts. The alert includes the customer's
@@ -142,8 +149,7 @@ export default function PrivacyPage() {
 
         <Section title="How long we keep data">
           <p>
-            We keep a shop's information and conversations while its account is open. Starter dashboards show the last 30 days of
-            conversations; older ones are hidden, not deleted. To have your shop's data, or a customer's conversation, deleted, contact us
+            We keep a shop's information and conversations while its account is open. ZATCA receipts are kept for six years, as the law requires. To have your shop's data, or a customer's conversation, deleted, contact us
             {contact ? (
               <>
                 {" "}at <a href={`mailto:${contact}`} className="text-brass underline-offset-4 hover:underline">{contact}</a>
