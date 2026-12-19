@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Wordmark } from "@/components/brand";
-import { ComparisonTable } from "@/components/marketing/comparison-table";
 import { DashboardPreview } from "@/components/marketing/dashboard-preview";
 import { LiveDemo, TryDemoButton } from "@/components/marketing/live-demo";
 import { PricingFaq } from "@/components/marketing/pricing-faq";
-import { PricingSection } from "@/components/marketing/pricing-section";
 import { Testimonials } from "@/components/marketing/testimonials";
 import { WaitlistButton } from "@/components/marketing/waitlist-button";
 import { buttonClass, ButtonLink } from "@/components/ui/button";
@@ -54,9 +52,6 @@ export default async function HomePage() {
           <Wordmark />
         </Link>
         <nav aria-label={t("Main")} className="flex items-center gap-1 sm:gap-2">
-          <a href="#pricing" className={buttonClass("ghost", "sm", "max-sm:hidden")}>
-            {t("Pricing")}
-          </a>
           <a href="#faq" className={buttonClass("ghost", "sm", "max-sm:hidden")}>
             {t("FAQ")}
           </a>
@@ -204,8 +199,6 @@ export default async function HomePage() {
         </section>
 
         <Testimonials t={t} />
-        <PricingSection t={t} />
-        <ComparisonTable t={t} />
         <PricingFaq t={t} />
       </main>
 
@@ -218,9 +211,6 @@ export default async function HomePage() {
           <nav aria-label={t("Footer")} className="flex flex-wrap gap-x-6 gap-y-2">
             <a href="#demo" className="hover:text-chalk">
               {t("Live demo")}
-            </a>
-            <a href="#pricing" className="hover:text-chalk">
-              {t("Pricing")}
             </a>
             <Link href="/demo" className="hover:text-chalk">
               {t("Book a free demo")}

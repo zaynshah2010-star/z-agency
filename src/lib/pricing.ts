@@ -300,7 +300,10 @@ const fee = (id: PlanId) => {
  * The questions barbershop owners actually ask before buying. Every answer describes the product as it
  * works today; update them when a feature ships.
  */
-export const PRICING_FAQ: FaqItem[] = [
+/** Questions about the packages themselves; not shown on the website while packages aren't sold there. */
+const PACKAGE_QUESTIONS = new Set(["Is there a setup fee?", "Can I cancel my subscription?", "Are messages unlimited?"]);
+
+const ALL_FAQ: FaqItem[] = [
   {
     question: "What exactly does the AI receptionist do?",
     answer:
@@ -324,22 +327,22 @@ export const PRICING_FAQ: FaqItem[] = [
   {
     question: "What happens when the AI doesn't know an answer?",
     answer:
-      "It says it doesn't have that information instead of guessing. On Starter it gives the customer your phone number or email. On Growth and Complete it can also pass the question to you, with the customer's name and number.",
+      "It says it doesn't have that information instead of guessing, and gives the customer your phone number or email. It can also pass the question to you in your dashboard, with the customer's name and number.",
   },
   {
     question: "Can customers speak to a human?",
     answer:
-      "Yes. When a customer asks for a person, complains or raises a refund, the receptionist steps aside. On Starter it gives them your phone number or email. On Growth and Complete it also logs the request in your dashboard with their contact details, and can alert you in Slack or Discord. It doesn't transfer live calls; that will come with the phone receptionist.",
+      "Yes. When a customer asks for a person, complains or raises a refund, the receptionist steps aside, gives them your phone number or email, and logs the request in your dashboard with their contact details. It doesn't transfer live calls.",
   },
   {
     question: "Is WhatsApp available yet?",
     answer:
-      "Not yet. The WhatsApp receptionist is in development and is planned for Growth and Complete, which open when it's ready. Join the WhatsApp waitlist on this page and we'll tell you when it launches.",
+      "Not yet. The WhatsApp receptionist is in development. Join the WhatsApp waitlist on this page and we'll tell you when it launches.",
   },
   {
     question: "Is the phone receptionist available yet?",
     answer:
-      "Not yet. It's planned for the Complete package. Join the phone waitlist on this page and we'll tell you when it launches.",
+      "Not yet. Join the phone waitlist on this page and we'll tell you when it launches.",
   },
   {
     question: "Is there a setup fee?",
@@ -361,6 +364,9 @@ export const PRICING_FAQ: FaqItem[] = [
       "Each shop's information and conversations are kept separate from every other shop's, and the database itself enforces that separation, not just the website. Our support team can only open a shop's conversations for 30 minutes at a time, with a recorded reason the owner can see in their settings. Our privacy page lists exactly what's stored and who processes it.",
   },
 ];
+
+/** The owner questions shown on the website. */
+export const PRICING_FAQ: FaqItem[] = ALL_FAQ.filter((q) => !PACKAGE_QUESTIONS.has(q.question));
 
 export function formatPrice(amount: number): string {
   return `${CURRENCY_SYMBOL}${Number.isInteger(amount) ? amount : amount.toFixed(2)}`;

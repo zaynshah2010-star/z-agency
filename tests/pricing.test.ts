@@ -60,11 +60,12 @@ describe("pricing configuration", () => {
 
   it("answers the owner questions and keeps the transparency note", () => {
     const questions = PRICING_FAQ.map((f) => f.question);
-    for (const q of [/what exactly does/i, /replace my existing receptionist/i, /fresha or booksy/i, /make appointments/i, /doesn't know/i, /speak to a human/i, /whatsapp available/i, /phone receptionist available/i, /setup fee/i, /cancel/i, /protect customer information/i]) {
+    for (const q of [/what exactly does/i, /replace my existing receptionist/i, /fresha or booksy/i, /make appointments/i, /doesn't know/i, /speak to a human/i, /whatsapp available/i, /phone receptionist available/i, /protect customer information/i]) {
       assert.ok(questions.some((x) => q.test(x)), `missing FAQ ${q}`);
     }
-    const setup = PRICING_FAQ.find((f) => /setup fee/i.test(f.question))!;
-    assert.match(setup.answer, /£99 for Starter, £149 for Growth and £199 for Complete/);
+    // Package questions stay off the website while packages aren't sold there.
+    assert.ok(!questions.some((x) => /setup fee|cancel my subscription|unlimited/i.test(x)), "no package questions on the site");
+    assert.ok(!PRICING_FAQ.some((f) => /\b(Starter|Growth|Complete)\b/.test(f.answer)), "no package names in answers");
     assert.match(PRICING_NOTE, /Additional usage charges may apply/);
     const all = PRICING_FAQ.map((f) => f.answer).join(" ");
     assert.ok(!/\bunlimited\b/i.test(all.replace(/aren't unlimited|are not unlimited/gi, "")), "never promises unlimited usage");

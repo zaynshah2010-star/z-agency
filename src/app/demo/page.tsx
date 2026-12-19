@@ -34,8 +34,8 @@ export default async function DemoPage({ searchParams }: { searchParams: Promise
           <p className="mt-6 max-w-md text-[14px] leading-relaxed text-mute">
             {t("The website receptionist is available now. WhatsApp and phone are coming soon, and we can talk you through what's planned.")}
           </p>
-          <Link href="/#pricing" className="mt-6 inline-block text-[14px] text-brass underline-offset-4 hover:underline">
-            {t("Back to pricing")}
+          <Link href="/" className="mt-6 inline-block text-[14px] text-brass underline-offset-4 hover:underline">
+            {t("Back to home")}
           </Link>
         </div>
         <div className="rounded-2xl border border-line bg-charcoal p-6 sm:p-8">

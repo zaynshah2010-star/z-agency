@@ -4,6 +4,11 @@ import type { Lang } from "./languages";
 
 export const SITE_TEXT: Record<Exclude<Lang, "en">, Record<string, string>> = {
   ar: {
+    "Back to home": "العودة إلى الرئيسية",
+    "It says it doesn't have that information instead of guessing, and gives the customer your phone number or email. It can also pass the question to you in your dashboard, with the customer's name and number.": "يقول إنه لا يملك هذه المعلومة بدل أن يخمّن، ويعطي العميل رقم هاتفك أو بريدك. ويمكنه أيضًا تحويل السؤال إليك في لوحة التحكم مع اسم العميل ورقمه.",
+    "Yes. When a customer asks for a person, complains or raises a refund, the receptionist steps aside, gives them your phone number or email, and logs the request in your dashboard with their contact details. It doesn't transfer live calls.": "نعم. عندما يطلب العميل شخصًا أو يشتكي أو يطلب استردادًا، يتنحى موظف الاستقبال ويعطيه رقم هاتفك أو بريدك ويسجل الطلب في لوحة التحكم مع بيانات التواصل. لا يحوّل المكالمات المباشرة.",
+    "Not yet. The WhatsApp receptionist is in development. Join the WhatsApp waitlist on this page and we'll tell you when it launches.": "ليس بعد. موظف الاستقبال على واتساب قيد التطوير. انضم إلى قائمة انتظار واتساب في هذه الصفحة وسنخبرك عند إطلاقه.",
+    "Not yet. Join the phone waitlist on this page and we'll tell you when it launches.": "ليس بعد. انضم إلى قائمة انتظار الهاتف في هذه الصفحة وسنخبرك عند إطلاقه.",
     "Skip to content": "انتقل إلى المحتوى",
     "{brand} home": "الصفحة الرئيسية لـ {brand}",
     "Main": "الرئيسية",
@@ -247,6 +252,11 @@ export const SITE_TEXT: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Couldn't reach the sign-in service.": "تعذّر الوصول إلى خدمة تسجيل الدخول.",
   },
   ur: {
+    "Back to home": "ہوم پیج پر واپس",
+    "It says it doesn't have that information instead of guessing, and gives the customer your phone number or email. It can also pass the question to you in your dashboard, with the customer's name and number.": "یہ اندازہ لگانے کے بجائے بتاتا ہے کہ اس کے پاس یہ معلومات نہیں، اور گاہک کو آپ کا فون نمبر یا ای میل دیتا ہے۔ یہ سوال گاہک کے نام اور نمبر کے ساتھ آپ کے ڈیش بورڈ میں بھی بھیج سکتا ہے۔",
+    "Yes. When a customer asks for a person, complains or raises a refund, the receptionist steps aside, gives them your phone number or email, and logs the request in your dashboard with their contact details. It doesn't transfer live calls.": "جی ہاں۔ جب گاہک کسی انسان سے بات کرنا چاہے، شکایت کرے یا رقم واپسی مانگے تو ریسیپشنسٹ پیچھے ہٹ جاتا ہے، آپ کا فون نمبر یا ای میل دیتا ہے اور درخواست رابطے کی تفصیلات کے ساتھ آپ کے ڈیش بورڈ میں درج کرتا ہے۔ یہ لائیو کالز منتقل نہیں کرتا۔",
+    "Not yet. The WhatsApp receptionist is in development. Join the WhatsApp waitlist on this page and we'll tell you when it launches.": "ابھی نہیں۔ واٹس ایپ ریسیپشنسٹ تیار ہو رہا ہے۔ اس صفحے پر واٹس ایپ ویٹ لسٹ میں شامل ہوں، لانچ ہونے پر ہم آپ کو بتائیں گے۔",
+    "Not yet. Join the phone waitlist on this page and we'll tell you when it launches.": "ابھی نہیں۔ اس صفحے پر فون ویٹ لسٹ میں شامل ہوں، لانچ ہونے پر ہم آپ کو بتائیں گے۔",
     "Skip to content": "مواد پر جائیں",
     "{brand} home": "{brand} ہوم",
     "Main": "مرکزی",
@@ -490,6 +500,11 @@ export const SITE_TEXT: Record<Exclude<Lang, "en">, Record<string, string>> = {
     "Couldn't reach the sign-in service.": "سائن اِن سروس تک رسائی نہیں ہو سکی۔",
   },
   hi: {
+    "Back to home": "होम पेज पर वापस",
+    "It says it doesn't have that information instead of guessing, and gives the customer your phone number or email. It can also pass the question to you in your dashboard, with the customer's name and number.": "यह अंदाज़ा लगाने के बजाय बताता है कि उसके पास यह जानकारी नहीं है, और ग्राहक को आपका फ़ोन नंबर या ईमेल देता है। यह सवाल ग्राहक के नाम और नंबर के साथ आपके डैशबोर्ड में भी भेज सकता है।",
+    "Yes. When a customer asks for a person, complains or raises a refund, the receptionist steps aside, gives them your phone number or email, and logs the request in your dashboard with their contact details. It doesn't transfer live calls.": "हाँ। जब ग्राहक किसी इंसान से बात करना चाहे, शिकायत करे या रिफ़ंड माँगे, तो रिसेप्शनिस्ट हट जाता है, आपका फ़ोन नंबर या ईमेल देता है और अनुरोध संपर्क विवरण के साथ आपके डैशबोर्ड में दर्ज करता है। यह लाइव कॉल ट्रांसफ़र नहीं करता।",
+    "Not yet. The WhatsApp receptionist is in development. Join the WhatsApp waitlist on this page and we'll tell you when it launches.": "अभी नहीं। व्हाट्सऐप रिसेप्शनिस्ट तैयार हो रहा है। इस पेज पर व्हाट्सऐप वेटलिस्ट में जुड़ें, लॉन्च होने पर हम आपको बताएँगे।",
+    "Not yet. Join the phone waitlist on this page and we'll tell you when it launches.": "अभी नहीं। इस पेज पर फ़ोन वेटलिस्ट में जुड़ें, लॉन्च होने पर हम आपको बताएँगे।",
     "Skip to content": "सामग्री पर जाएँ",
     "{brand} home": "{brand} होम",
     "Main": "मुख्य",

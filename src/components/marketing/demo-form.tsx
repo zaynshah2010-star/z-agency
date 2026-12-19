@@ -2,9 +2,9 @@
 
 import { CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { Field, Input, Select, Textarea } from "@/components/ui/form";
+import { Field, Input, Textarea } from "@/components/ui/form";
 import { buttonClass } from "@/components/ui/button";
-import { DEMO_PACKAGE_LABELS, DEMO_PACKAGES, type DemoPackage } from "@/lib/validation/demo";
+import type { DemoPackage } from "@/lib/validation/demo";
 import type { Lang } from "@/lib/i18n/languages";
 import { translator } from "@/lib/i18n/translate";
 
@@ -67,15 +67,8 @@ export function DemoForm({ defaultPackage, lang = "en" }: { defaultPackage: Demo
           <Input dir="ltr" id="demo-phone" name="phone" type="tel" maxLength={40} autoComplete="tel" />
         </Field>
       </div>
-      <Field label={t("Package you're interested in")} htmlFor="demo-package">
-        <Select id="demo-package" name="package" defaultValue={defaultPackage}>
-          {DEMO_PACKAGES.map((p) => (
-            <option key={p} value={p}>
-              {t(DEMO_PACKAGE_LABELS[p])}
-            </option>
-          ))}
-        </Select>
-      </Field>
+      {/* Packages aren't on the website any more; requests still say which one, if a link named it. */}
+      <input type="hidden" name="package" value={defaultPackage} />
       <Field label={t("Anything we should know? (optional)")} htmlFor="demo-message">
         <Textarea id="demo-message" name="message" dir="auto" maxLength={1000} rows={4} placeholder={t("How many chairs, which booking system you use, best times to call…")} />
       </Field>
