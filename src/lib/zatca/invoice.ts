@@ -190,29 +190,29 @@ export function invoiceHash(i: InvoiceInput, t = totals(i.lines)): string {
   return createHash("sha256").update(body(i, t, { ext: "", qr: "", signatureRef: "" }), "utf8").digest("base64");
 }
 
-/** The XAdES signed properties, laid out the way ZATCA's validator rebuilds them (36/40-space indents). */
+/** The XAdES signed properties, laid out the way ZATCA's validator rebuilds them: children start 36 spaces in, 4 more per level. */
 function signedProperties(time: string, cert: CertInfo, forHash: boolean): string {
   const xades = forHash ? ' xmlns:xades="http://uri.etsi.org/01903/v1.3.2#"' : "";
   const ds = forHash ? ' xmlns:ds="http://www.w3.org/2000/09/xmldsig#"' : "";
   const pad = (n: number) => `\n${" ".repeat(n)}`;
   return (
     `<xades:SignedProperties${xades} Id="xadesSignedProperties">` +
-    `${pad(40)}<xades:SignedSignatureProperties>` +
-    `${pad(44)}<xades:SigningTime>${time}</xades:SigningTime>` +
-    `${pad(44)}<xades:SigningCertificate>` +
-    `${pad(48)}<xades:Cert>` +
-    `${pad(52)}<xades:CertDigest>` +
-    `${pad(56)}<ds:DigestMethod${ds} Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"></ds:DigestMethod>` +
-    `${pad(56)}<ds:DigestValue${ds}>${cert.digest}</ds:DigestValue>` +
-    `${pad(52)}</xades:CertDigest>` +
-    `${pad(52)}<xades:IssuerSerial>` +
-    `${pad(56)}<ds:X509IssuerName${ds}>${esc(cert.issuer)}</ds:X509IssuerName>` +
-    `${pad(56)}<ds:X509SerialNumber${ds}>${cert.serial}</ds:X509SerialNumber>` +
-    `${pad(52)}</xades:IssuerSerial>` +
-    `${pad(48)}</xades:Cert>` +
-    `${pad(44)}</xades:SigningCertificate>` +
-    `${pad(40)}</xades:SignedSignatureProperties>` +
-    `${pad(36)}</xades:SignedProperties>`
+    `${pad(36)}<xades:SignedSignatureProperties>` +
+    `${pad(40)}<xades:SigningTime>${time}</xades:SigningTime>` +
+    `${pad(40)}<xades:SigningCertificate>` +
+    `${pad(44)}<xades:Cert>` +
+    `${pad(48)}<xades:CertDigest>` +
+    `${pad(52)}<ds:DigestMethod${ds} Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"></ds:DigestMethod>` +
+    `${pad(52)}<ds:DigestValue${ds}>${cert.digest}</ds:DigestValue>` +
+    `${pad(48)}</xades:CertDigest>` +
+    `${pad(48)}<xades:IssuerSerial>` +
+    `${pad(52)}<ds:X509IssuerName${ds}>${esc(cert.issuer)}</ds:X509IssuerName>` +
+    `${pad(52)}<ds:X509SerialNumber${ds}>${cert.serial}</ds:X509SerialNumber>` +
+    `${pad(48)}</xades:IssuerSerial>` +
+    `${pad(44)}</xades:Cert>` +
+    `${pad(40)}</xades:SigningCertificate>` +
+    `${pad(36)}</xades:SignedSignatureProperties>` +
+    `${pad(32)}</xades:SignedProperties>`
   );
 }
 
