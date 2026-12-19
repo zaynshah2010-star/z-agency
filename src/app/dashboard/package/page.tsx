@@ -72,6 +72,8 @@ export default async function PackagePage() {
   const { supabase, business, user, access, support } = await requireArea("package");
   const { plan, canUseAi } = access;
   const { t, lang, locale } = await getDashT();
+  // Saudi shops buy Zagency once, in person; the monthly packages and Whop checkout are for UK shops.
+  const saudi = (business.country ?? "GB") === "SA";
   const siteT = translator(lang);
   const limits = canUseAi ? access.limits : limitsFor(plan);
 
@@ -197,6 +199,7 @@ export default async function PackagePage() {
             ) : null}
           </Panel>
 
+          {saudi ? null : (
           <Panel title={t("Paying for your package")}>
             <p className="text-sm leading-relaxed text-soft">
               {t("Check out on Whop with this email, the one used here:")}{" "}
@@ -217,16 +220,21 @@ export default async function PackagePage() {
               )}
             </p>
           </Panel>
+          )}
         </aside>
       </div>
 
-      <h2 className="type-display mt-14 text-[22px] text-chalk">{canUseAi ? t("Change package") : t("Choose a package")}</h2>
-      <div className="mt-5 grid gap-5 xl:grid-cols-3">
-        {PLANS.map((p) => (
-          <PlanCard key={p.id} plan={p} current={canUseAi && p.id === plan} t={siteT} />
-        ))}
-      </div>
-      <p className="mt-6 max-w-3xl text-[13px] leading-relaxed text-mute">{siteT(PRICING_NOTE)}</p>
+      {saudi ? null : (
+        <>
+          <h2 className="type-display mt-14 text-[22px] text-chalk">{canUseAi ? t("Change package") : t("Choose a package")}</h2>
+          <div className="mt-5 grid gap-5 xl:grid-cols-3">
+            {PLANS.map((p) => (
+              <PlanCard key={p.id} plan={p} current={canUseAi && p.id === plan} t={siteT} />
+            ))}
+          </div>
+          <p className="mt-6 max-w-3xl text-[13px] leading-relaxed text-mute">{siteT(PRICING_NOTE)}</p>
+        </>
+      )}
     </>
   );
 }
