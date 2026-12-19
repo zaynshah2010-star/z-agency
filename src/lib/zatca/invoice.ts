@@ -190,38 +190,56 @@ export function invoiceHash(i: InvoiceInput, t = totals(i.lines)): string {
   return createHash("sha256").update(body(i, t, { ext: "", qr: "", signatureRef: "" }), "utf8").digest("base64");
 }
 
-/** The XAdES signed properties, laid out the way ZATCA's validator rebuilds them: children start 36 spaces in, 4 more per level. */
-function signedProperties(time: string, cert: CertInfo, forHash: boolean): string {
-  const xades = forHash ? ' xmlns:xades="http://uri.etsi.org/01903/v1.3.2#"' : "";
-  const ds = forHash ? ' xmlns:ds="http://www.w3.org/2000/09/xmldsig#"' : "";
-  const pad = (n: number) => `\n${" ".repeat(n)}`;
+/** How the signed properties are laid out. ZATCA's validator is strict about this exact text. */
+export interface SpLayout {
+  /** Spaces before the first child element. */
+  indent: number;
+  /** How ds:DigestMethod is closed in the hashed text. */
+  digestClose: "pair" | "slash" | "space-slash";
+  /** Namespace declarations on xades/ds elements in the hashed text. */
+  namespaces: boolean;
+}
+
+export const SP_LAYOUT: SpLayout = { indent: 36, digestClose: "pair", namespaces: true };
+
+function signedProperties(time: string, cert: CertInfo, forHash: boolean, layout: SpLayout = SP_LAYOUT): string {
+  const withNs = forHash && layout.namespaces;
+  const xades = withNs ? ' xmlns:xades="http://uri.etsi.org/01903/v1.3.2#"' : "";
+  const ds = withNs ? ' xmlns:ds="http://www.w3.org/2000/09/xmldsig#"' : "";
+  const b = layout.indent;
+  const pad = (level: number) => `\n${" ".repeat(b + 4 * level)}`;
+  const close = forHash ? layout.digestClose : "pair";
+  const digest =
+    close === "pair"
+      ? `<ds:DigestMethod${ds} Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"></ds:DigestMethod>`
+      : `<ds:DigestMethod${ds} Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"${close === "slash" ? "/>" : " />"}`;
   return (
     `<xades:SignedProperties${xades} Id="xadesSignedProperties">` +
-    `${pad(36)}<xades:SignedSignatureProperties>` +
-    `${pad(40)}<xades:SigningTime>${time}</xades:SigningTime>` +
-    `${pad(40)}<xades:SigningCertificate>` +
-    `${pad(44)}<xades:Cert>` +
-    `${pad(48)}<xades:CertDigest>` +
-    `${pad(52)}<ds:DigestMethod${ds} Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"></ds:DigestMethod>` +
-    `${pad(52)}<ds:DigestValue${ds}>${cert.digest}</ds:DigestValue>` +
-    `${pad(48)}</xades:CertDigest>` +
-    `${pad(48)}<xades:IssuerSerial>` +
-    `${pad(52)}<ds:X509IssuerName${ds}>${esc(cert.issuer)}</ds:X509IssuerName>` +
-    `${pad(52)}<ds:X509SerialNumber${ds}>${cert.serial}</ds:X509SerialNumber>` +
-    `${pad(48)}</xades:IssuerSerial>` +
-    `${pad(44)}</xades:Cert>` +
-    `${pad(40)}</xades:SigningCertificate>` +
-    `${pad(36)}</xades:SignedSignatureProperties>` +
-    `${pad(32)}</xades:SignedProperties>`
+    `${pad(0)}<xades:SignedSignatureProperties>` +
+    `${pad(1)}<xades:SigningTime>${time}</xades:SigningTime>` +
+    `${pad(1)}<xades:SigningCertificate>` +
+    `${pad(2)}<xades:Cert>` +
+    `${pad(3)}<xades:CertDigest>` +
+    `${pad(4)}${digest}` +
+    `${pad(4)}<ds:DigestValue${ds}>${cert.digest}</ds:DigestValue>` +
+    `${pad(3)}</xades:CertDigest>` +
+    `${pad(3)}<xades:IssuerSerial>` +
+    `${pad(4)}<ds:X509IssuerName${ds}>${esc(cert.issuer)}</ds:X509IssuerName>` +
+    `${pad(4)}<ds:X509SerialNumber${ds}>${cert.serial}</ds:X509SerialNumber>` +
+    `${pad(3)}</xades:IssuerSerial>` +
+    `${pad(2)}</xades:Cert>` +
+    `${pad(1)}</xades:SigningCertificate>` +
+    `${pad(0)}</xades:SignedSignatureProperties>` +
+    `\n${" ".repeat(b - 4)}</xades:SignedProperties>`
   );
 }
 
-export function signedPropertiesHash(time: string, cert: CertInfo): string {
-  const hex = createHash("sha256").update(signedProperties(time, cert, true), "utf8").digest("hex");
+export function signedPropertiesHash(time: string, cert: CertInfo, layout: SpLayout = SP_LAYOUT): string {
+  const hex = createHash("sha256").update(signedProperties(time, cert, true, layout), "utf8").digest("hex");
   return Buffer.from(hex, "utf8").toString("base64");
 }
 
-function extension(hash: string, signature: string, time: string, cert: CertInfo): string {
+function extension(hash: string, signature: string, time: string, cert: CertInfo, layout: SpLayout): string {
   const xpath = (x: string) =>
     `<ds:Transform Algorithm="http://www.w3.org/TR/1999/REC-xpath-19991116"><ds:XPath>${esc(x)}</ds:XPath></ds:Transform>`;
   return (
@@ -236,11 +254,11 @@ function extension(hash: string, signature: string, time: string, cert: CertInfo
     xpath("not(//ancestor-or-self::cac:AdditionalDocumentReference[cbc:ID='QR'])") +
     `<ds:Transform Algorithm="http://www.w3.org/2006/12/xml-c14n11"></ds:Transform></ds:Transforms>` +
     `<ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"></ds:DigestMethod><ds:DigestValue>${hash}</ds:DigestValue></ds:Reference>` +
-    `<ds:Reference Type="http://www.w3.org/2000/09/xmldsig#SignatureProperties" URI="#xadesSignedProperties"><ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"></ds:DigestMethod><ds:DigestValue>${signedPropertiesHash(time, cert)}</ds:DigestValue></ds:Reference>` +
+    `<ds:Reference Type="http://www.w3.org/2000/09/xmldsig#SignatureProperties" URI="#xadesSignedProperties"><ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"></ds:DigestMethod><ds:DigestValue>${signedPropertiesHash(time, cert, layout)}</ds:DigestValue></ds:Reference>` +
     `</ds:SignedInfo><ds:SignatureValue>${signature}</ds:SignatureValue>` +
     `<ds:KeyInfo><ds:X509Data><ds:X509Certificate>${cert.base64}</ds:X509Certificate></ds:X509Data></ds:KeyInfo>` +
     `<ds:Object><xades:QualifyingProperties xmlns:xades="http://uri.etsi.org/01903/v1.3.2#" Target="signature">` +
-    signedProperties(time, cert, false) +
+    signedProperties(time, cert, false, layout) +
     `</xades:QualifyingProperties></ds:Object></ds:Signature></sac:SignatureInformation></sig:UBLDocumentSignatures>` +
     `</ext:ExtensionContent></ext:UBLExtension></ext:UBLExtensions>`
   );
@@ -254,7 +272,7 @@ export interface SignedInvoice {
 }
 
 /** Builds, hashes, signs and stamps a simplified tax invoice. */
-export function signInvoice(i: InvoiceInput, key: KeyObject, cert: CertInfo): SignedInvoice {
+export function signInvoice(i: InvoiceInput, key: KeyObject, cert: CertInfo, layout: SpLayout = SP_LAYOUT): SignedInvoice {
   const t = totals(i.lines);
   const hash = invoiceHash(i, t);
   const signature = sign("sha256", Buffer.from(hash, "base64"), key).toString("base64");
@@ -273,6 +291,6 @@ export function signInvoice(i: InvoiceInput, key: KeyObject, cert: CertInfo): Si
   ]);
   const xml =
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
-    body(i, t, { ext: extension(hash, signature, stamp, cert), qr: qrRef(qr), signatureRef: SIGNATURE_REF });
+    body(i, t, { ext: extension(hash, signature, stamp, cert, layout), qr: qrRef(qr), signatureRef: SIGNATURE_REF });
   return { xml, hash, qr, totals: t };
 }
