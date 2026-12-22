@@ -1,8 +1,9 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { failure, type ActionState } from "@/lib/action-state";
+import { GOOGLE_FLOW_COOKIE, GOOGLE_FLOW_COOKIE_PATH, safeNextPath } from "@/lib/auth/next-path";
 import { getAppUrl } from "@/lib/env";
 import { createSupabaseServerClient, SupabaseConfigError } from "@/lib/supabase/server";
 
@@ -46,6 +47,36 @@ export async function signIn(_prev: AuthState, fd: FormData): Promise<AuthState>
     return failure("That email and password don't match an account.");
   }
   redirect(safeNext(fd.get("next")));
+}
+
+/**
+ * "Continue with Google": asks Supabase for the Google sign-in address and sends the browser there. Google
+ * returns to /auth/callback, which turns the one-time code into a session. A person who already has an
+ * account with the same (verified) email signs in to that account. A new person gets a new account and
+ * lands on "Set up your shop", exactly like an email sign-up. Nothing here can grant admin access.
+ */
+export async function signInWithGoogle(_prev: AuthState, fd: FormData): Promise<AuthState> {
+  const { supabase, error: configError } = await client();
+  if (!supabase) return failure(configError!);
+
+  const origin = (await headers()).get("origin") ?? getAppUrl();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: `${origin}/auth/callback`, queryParams: { prompt: "select_account" } },
+  });
+  if (error || !data?.url) {
+    console.error("[auth] google sign-in could not start", error?.code ?? error?.status);
+    return failure("Couldn't start Google sign-in. Try again in a moment.");
+  }
+
+  (await cookies()).set(GOOGLE_FLOW_COOKIE, safeNextPath(fd.get("next")), {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: GOOGLE_FLOW_COOKIE_PATH,
+    maxAge: 600,
+  });
+  redirect(data.url);
 }
 
 export async function signUp(_prev: AuthState, fd: FormData): Promise<AuthState> {

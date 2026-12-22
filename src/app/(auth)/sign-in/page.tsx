@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getSupabasePublicEnv } from "@/lib/env";
-import { SignInForm } from "../auth-forms";
+import { GoogleSignInButton, SignInForm } from "../auth-forms";
 import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "Sign in" };
@@ -27,9 +27,25 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
         </div>
       ) : null}
 
+      {error === "google" ? (
+        <div role="alert" className="mt-6 rounded-xl border border-ember/30 bg-ember/[0.06] p-4 text-sm text-soft">
+          {t("Google sign-in didn't finish. Try again, or sign in with your email and password.")}
+        </div>
+      ) : null}
+
       <div className="mt-8">
         <SignInForm next={next} lang={lang} />
       </div>
+      {configured ? (
+        <>
+          <div className="my-6 flex items-center gap-3 text-[13px] text-mute" role="separator">
+            <span className="h-px flex-1 bg-line" aria-hidden="true" />
+            {t("or")}
+            <span className="h-px flex-1 bg-line" aria-hidden="true" />
+          </div>
+          <GoogleSignInButton next={next} lang={lang} />
+        </>
+      ) : null}
       <p className="mt-8 text-sm text-mute">
         {t("New here?")}{" "}
         <Link href="/sign-up" className="text-brass hover:underline">
