@@ -57,6 +57,7 @@ export function TillScreen({
   const [last, setLast] = useState<{ id: string; text: ReactNode; at: number; qr: string | null; zatca: boolean } | null>(null);
   const [receiptBusy, setReceiptBusy] = useState(false);
   const [qrTitle, setQrTitle] = useState<string | null>(null);
+  const [receiptUrl, setReceiptUrl] = useState<string | null>(null);
   const [showQr, setShowQr] = useState<string | null>(null);
   // Keep the tablet's screen on while the till is open (where the browser allows it).
   useEffect(() => {
@@ -122,7 +123,7 @@ export function TillScreen({
 
   async function call(body: Record<string, unknown>) {
     const res = await fetch(`/api/till/${token}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const data = (await res.json().catch(() => null)) as { error?: string; paymentId?: string; amount?: number; service?: string; feedbackQr?: string | null; zatca?: boolean; ready?: boolean; qr?: string | null; today?: Today } | null;
+    const data = (await res.json().catch(() => null)) as { error?: string; paymentId?: string; amount?: number; service?: string; feedbackQr?: string | null; zatca?: boolean; ready?: boolean; qr?: string | null; url?: string; today?: Today } | null;
     if (!res.ok) throw new Error(data?.error ?? "error");
     if (data?.today) setToday(data.today);
     return data;
@@ -166,6 +167,7 @@ export function TillScreen({
         const data = await call({ action: "receipt", paymentId: last.id });
         if (data?.ready && data.qr) {
           setQrTitle(t.receiptScan);
+          setReceiptUrl(data.url ?? null);
           setShowQr(data.qr);
           return;
         }
@@ -371,7 +373,7 @@ export function TillScreen({
           <div className="flex items-center justify-between gap-3 rounded-xl border border-sage/40 bg-sage/10 px-4 py-3">
             <p className="text-[15px] text-chalk">{last.text}</p>
             {last.qr ? (
-              <button type="button" onClick={() => { setQrTitle(null); setShowQr(last.qr); }} className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-brass px-3 text-[14px] font-medium text-ink">
+              <button type="button" onClick={() => { setQrTitle(null); setReceiptUrl(null); setShowQr(last.qr); }} className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-brass px-3 text-[14px] font-medium text-ink">
                 <QrCode className="h-4 w-4" aria-hidden="true" />
                 {t.feedback}
               </button>
@@ -437,6 +439,11 @@ export function TillScreen({
           <p className="text-center text-[22px] font-medium text-chalk">{qrTitle ?? t.scan}</p>
           {/* Our own server made this SVG from the feedback or receipt link; it holds no user text. */}
           <div className="w-full max-w-[340px] rounded-2xl bg-white p-4 [&_svg]:h-auto [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: showQr }} />
+          {receiptUrl ? (
+            <a href={receiptUrl} target="_blank" rel="noreferrer" className="flex h-12 items-center rounded-xl bg-chalk px-8 text-[16px] font-medium text-ink">
+              View invoice · عرض الفاتورة
+            </a>
+          ) : null}
           <button type="button" onClick={() => setShowQr(null)} className="h-12 rounded-xl border border-line-strong px-8 text-[16px] text-soft">
             {t.close}
           </button>

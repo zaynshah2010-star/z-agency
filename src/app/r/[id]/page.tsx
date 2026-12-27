@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { qrSvg } from "@/lib/qr";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { readQr } from "@/lib/zatca/qr";
+import { ReceiptActions } from "./receipt-actions";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Receipt · فاتورة", robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -97,7 +98,8 @@ export default async function ReceiptPage({ params }: { params: Promise<{ id: st
         </div>
         {/* Our own server made this SVG from the ZATCA QR data; scanning it with ZATCA's VAT app shows the details. */}
         <div className="mx-auto mt-4 w-48 [&_svg]:h-auto [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: svg }} />
-        <p className="mt-3 text-center text-[12px] text-[#8a867d]">Zagency</p>
+        <p className="mt-3 text-center text-[12px] text-[#8a867d]">Zagency{test ? " · TEST" : ""}</p>
+        <ReceiptActions />
       </div>
     </main>
   );
