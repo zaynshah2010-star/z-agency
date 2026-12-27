@@ -440,6 +440,11 @@ export function TillScreen({
           {/* Our own server made this SVG from the feedback or receipt link; it holds no user text. */}
           <div className="w-full max-w-[340px] rounded-2xl bg-white p-4 [&_svg]:h-auto [&_svg]:w-full" dangerouslySetInnerHTML={{ __html: showQr }} />
           {receiptUrl ? (
+            <a href={`${receiptUrl}?download=1`} target="_blank" rel="noreferrer" className="flex h-12 items-center rounded-xl bg-brass px-8 text-[16px] font-medium text-ink">
+              Download receipt · تنزيل الفاتورة
+            </a>
+          ) : null}
+          {receiptUrl ? (
             <a href={receiptUrl} target="_blank" rel="noreferrer" className="flex h-12 items-center rounded-xl bg-chalk px-8 text-[16px] font-medium text-ink">
               View invoice · عرض الفاتورة
             </a>
