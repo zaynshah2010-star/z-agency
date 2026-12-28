@@ -90,7 +90,7 @@ export default async function HomePage() {
               <li className="flex items-center gap-2 text-mute">
                 <span className="h-2 w-2 rounded-full border border-mute" aria-hidden="true" />
                 <span>
-                  <span className="text-soft">{t("Coming soon:")}</span> {t("WhatsApp and phone")}
+                  <span className="text-soft">{t("Coming soon:")}</span> {t("WhatsApp")}
                 </span>
               </li>
             </ul>
@@ -139,11 +139,6 @@ export default async function HomePage() {
             <h2 id="channels-title" className="type-display text-[30px] text-chalk">
               {t("What you can use today")}
             </h2>
-            <p className="mt-3 text-[16px] leading-relaxed text-soft">
-              {t(
-                "One receptionist with the same knowledge and rules on every channel. The website receptionist is live now. WhatsApp and phone are being built, and you can join their waitlists.",
-              )}
-            </p>
           </div>
           <div className="mt-10 divide-y divide-line border-y border-line">
             <div className="grid gap-3 py-7 md:grid-cols-[260px_1fr] md:gap-8">
@@ -178,21 +173,6 @@ export default async function HomePage() {
                   {t("The same knowledge and rules, answering on your business WhatsApp number. Not available yet.")}
                 </p>
                 <WaitlistButton lang={lang} type="whatsapp_waitlist" label={t("Join the WhatsApp waitlist")} />
-              </div>
-            </div>
-            <div className="grid gap-3 py-7 md:grid-cols-[260px_1fr] md:gap-8">
-              <div>
-                <h3 className="text-[17px] font-medium text-chalk">{t("Phone receptionist")}</h3>
-                <p className="mt-1.5 inline-flex items-center gap-1.5 text-[13px] text-mute">
-                  <span className="h-1.5 w-1.5 rounded-full border border-mute" aria-hidden="true" />
-                  {t("Coming soon")}
-                </p>
-              </div>
-              <div className="space-y-4">
-                <p className="max-w-[60ch] text-[15px] leading-relaxed text-soft">
-                  {t("Answers calls when you're mid-cut and passes them to you when it should. Not available yet.")}
-                </p>
-                <WaitlistButton lang={lang} type="phone_waitlist" label={t("Join the phone waitlist")} />
               </div>
             </div>
           </div>
