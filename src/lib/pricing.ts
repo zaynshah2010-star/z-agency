@@ -340,11 +340,6 @@ const ALL_FAQ: FaqItem[] = [
       "Not yet. The WhatsApp receptionist is in development. Join the WhatsApp waitlist on this page and we'll tell you when it launches.",
   },
   {
-    question: "Is the phone receptionist available yet?",
-    answer:
-      "Not yet. Join the phone waitlist on this page and we'll tell you when it launches.",
-  },
-  {
     question: "Is there a setup fee?",
     answer: `Yes, a one-time fee: ${fee("starter")} for Starter, ${fee("growth")} for Growth and ${fee("complete")} for Complete. It covers configuring the receptionist for your barbershop: adding your services, prices, opening times, policies, FAQs and booking link, setting how it talks, and testing it before it goes live.`,
   },
