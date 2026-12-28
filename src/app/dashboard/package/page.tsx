@@ -32,7 +32,6 @@ function includedRows(): Array<{ label: string; soon: boolean }> {
     { label: "Till, takings and end-of-day report", soon: false },
     { label: "Customer feedback with QR codes", soon: false },
     { label: "WhatsApp receptionist", soon: !l.whatsapp },
-    { label: "Phone receptionist", soon: !l.phone },
   ];
 }
 
