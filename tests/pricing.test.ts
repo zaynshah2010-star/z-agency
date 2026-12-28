@@ -60,7 +60,7 @@ describe("pricing configuration", () => {
 
   it("answers the owner questions and keeps the transparency note", () => {
     const questions = PRICING_FAQ.map((f) => f.question);
-    for (const q of [/what exactly does/i, /replace my existing receptionist/i, /fresha or booksy/i, /make appointments/i, /doesn't know/i, /speak to a human/i, /whatsapp available/i, /phone receptionist available/i, /protect customer information/i]) {
+    for (const q of [/what exactly does/i, /replace my existing receptionist/i, /fresha or booksy/i, /make appointments/i, /doesn't know/i, /speak to a human/i, /whatsapp available/i, /protect customer information/i]) {
       assert.ok(questions.some((x) => q.test(x)), `missing FAQ ${q}`);
     }
     // Package questions stay off the website while packages aren't sold there.
@@ -71,7 +71,7 @@ describe("pricing configuration", () => {
     assert.ok(!/\bunlimited\b/i.test(all.replace(/aren't unlimited|are not unlimited/gi, "")), "never promises unlimited usage");
     assert.ok(!/\b(integrates|connected) (with|to) (fresha|booksy)/i.test(all), "never claims a booking integration");
     assert.match(PRICING_FAQ.find((f) => /whatsapp available/i.test(f.question))!.answer, /^Not yet/);
-    assert.match(PRICING_FAQ.find((f) => /phone receptionist available/i.test(f.question))!.answer, /^Not yet/);
+    assert.ok(!questions.some((q) => /phone receptionist/i.test(q)));
   });
 });
 
