@@ -1,8 +1,8 @@
 "use client";
 
-import { Banknote, Check, CreditCard, Globe, LoaderCircle, Plus, QrCode, RotateCcw, X } from "lucide-react";
+import { Banknote, Download, Check, CreditCard, Globe, LoaderCircle, Plus, QrCode, RotateCcw, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import type { CountryCode } from "@/lib/knowledge/country";
+import { formatMoney, type CountryCode } from "@/lib/knowledge/country";
 import { Money } from "@/components/ui/money";
 import type { ReactNode } from "react";
 import { isLang, LANG_META, LANGS, type Lang } from "@/lib/i18n/languages";
@@ -54,7 +54,7 @@ export function TillScreen({
   const [today, setToday] = useState<Today>(initialToday);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [last, setLast] = useState<{ id: string; text: ReactNode; at: number; qr: string | null; zatca: boolean } | null>(null);
+  const [last, setLast] = useState<{ id: string; lines: string[]; text: ReactNode; at: number; qr: string | null; zatca: boolean } | null>(null);
   const [receiptBusy, setReceiptBusy] = useState(false);
   const [qrTitle, setQrTitle] = useState<string | null>(null);
   const [showQr, setShowQr] = useState<string | null>(null);
@@ -122,7 +122,7 @@ export function TillScreen({
 
   async function call(body: Record<string, unknown>) {
     const res = await fetch(`/api/till/${token}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    const data = (await res.json().catch(() => null)) as { error?: string; paymentId?: string; amount?: number; service?: string; feedbackQr?: string | null; zatca?: boolean; ready?: boolean; qr?: string | null; today?: Today } | null;
+    const data = (await res.json().catch(() => null)) as { error?: string; paymentId?: string; amount?: number; service?: string; feedbackQr?: string | null; zatca?: boolean; ready?: boolean; url?: string; qr?: string | null; today?: Today } | null;
     if (!res.ok) throw new Error(data?.error ?? "error");
     if (data?.today) setToday(data.today);
     return data;
@@ -137,6 +137,7 @@ export function TillScreen({
       const name = service ? nameOf(service) : t.other;
       setLast({
         id: data!.paymentId!,
+        lines: [shopName, t.receipt, new Date().toLocaleString(lang), data!.paymentId!, name, method === "card" ? t.card : t.cash, formatMoney(data!.amount!, country)],
         text: (
           <>
             {t.logged}: {name} · {money(data!.amount!)} · {method === "card" ? t.card : t.cash}
@@ -157,13 +158,31 @@ export function TillScreen({
   }
 
   /** The ZATCA receipt is made a moment after Paid; wait for it a few seconds, then show its QR. */
-  async function showReceipt() {
+  async function showReceipt(download = false) {
     if (!last || receiptBusy) return;
     setReceiptBusy(true);
     setError(null);
     try {
       for (let i = 0; i < 8; i++) {
+        if (download && !last.zatca) return await saveImage(last.id, last.lines);
         const data = await call({ action: "receipt", paymentId: last.id });
+        if (download) {
+          if (!data?.ready || !data.url) {
+            await new Promise(resolve => setTimeout(resolve, 800));
+            continue;
+          }
+          const path = new URL(data.url, location.origin).pathname;
+          if (!/^\/r\/[a-f0-9-]{36}$/i.test(path)) throw Error();
+          const response = await fetch(path, { cache: "no-store" });
+          if (!response.ok) throw Error();
+          const doc = new DOMParser().parseFromString(await response.text(), "text/html");
+          const receipt = doc.querySelector("main > div");
+          const code = receipt?.querySelector("svg");
+          if (!receipt || !code || !receipt.querySelector("h1")) throw Error();
+          const lines = Array.from(receipt.querySelectorAll("p, h1 > span, div > span"))
+            .map(el => el.textContent?.trim() || "").filter(Boolean);
+          return await saveImage(last.id, lines, code);
+        }
         if (data?.ready && data.qr) {
           setQrTitle(t.receiptScan);
           setShowQr(data.qr);
@@ -367,8 +386,8 @@ export function TillScreen({
 
       <div aria-live="assertive" className="min-h-14">
         {error ? <p className="rounded-xl border border-ember/40 bg-ember/10 px-4 py-3 text-[15px] text-ember">{error}</p> : null}
-        {!error && last ? (
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-sage/40 bg-sage/10 px-4 py-3">
+        {last ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-sage/40 bg-sage/10 px-4 py-3">
             <p className="text-[15px] text-chalk">{last.text}</p>
             {last.qr ? (
               <button type="button" onClick={() => { setQrTitle(null); setShowQr(last.qr); }} className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-brass px-3 text-[14px] font-medium text-ink">
@@ -376,13 +395,18 @@ export function TillScreen({
                 {t.feedback}
               </button>
             ) : null}
+            <button type="button" disabled={busy || receiptBusy} onClick={() => void showReceipt(true)}
+              className="flex min-h-11 items-center gap-2 rounded-lg bg-chalk px-3 text-sm font-medium text-ink disabled:opacity-60">
+              {receiptBusy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+              {{ en: "Download receipt", ar: "\u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u0625\u064a\u0635\u0627\u0644", ur: "\u0631\u0633\u06cc\u062f \u0688\u0627\u0624\u0646 \u0644\u0648\u0688", hi: "\u0930\u0938\u0940\u0926 \u0921\u093e\u0909\u0928\u0932\u094b\u0921" }[lang]}
+            </button>
             {last.zatca ? (
               <button type="button" onClick={() => void showReceipt()} disabled={receiptBusy} className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-chalk px-3 text-[14px] font-medium text-ink disabled:opacity-60">
                 {receiptBusy ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <QrCode className="h-4 w-4" aria-hidden="true" />}
                 {receiptBusy ? t.receiptWait : t.receipt}
               </button>
             ) : null}
-            <button type="button" onClick={() => void undo()} disabled={busy} className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-line-strong px-3 text-[14px] text-soft">
+            <button type="button" onClick={() => void undo()} disabled={busy || receiptBusy} className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-line-strong px-3 text-[14px] text-soft">
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
               {t.undo}
             </button>
@@ -464,4 +488,37 @@ function CardMachineArt({ className }: { className?: string }) {
       <path d="M40 46c-6 6-6 16 0 22M30 38c-11 11-11 27 0 38M20 30c-16 16-16 38 0 54" stroke="#16161a" strokeWidth="4" />
     </svg>
   );
+}
+
+async function saveImage(id: string, lines: string[], code?: SVGSVGElement) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 960;
+  canvas.height = 120 + lines.length * 68 + (code ? 760 : 0);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw Error();
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.textAlign = "center";
+  lines.forEach((line, i) => {
+    ctx.fillStyle = "#191919";
+    ctx.font = i === 0 || i === lines.length - 1 ? "bold 42px sans-serif" : "34px sans-serif";
+    ctx.fillText(line, 480, 82 + i * 68, 880);
+  });
+  if (code) {
+    const img = new Image();
+    code.setAttribute("width", "720");
+    code.setAttribute("height", "720");
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(code));
+    await img.decode();
+    ctx.drawImage(img, 120, canvas.height - 780);
+  }
+  const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/png"));
+  if (!blob) throw Error();
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = "receipt-" + id + ".png";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
 }
